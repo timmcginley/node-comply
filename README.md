@@ -34,6 +34,22 @@ selected block without copying. Subject inspection uses **Save subject diagram**
 creation is available only for your own team and adds a planning block, not a Python source file.
 Information, claims and process-context blocks remain in the diagram.
 
+Canvas function cards show the name above the team/category capsule, without
+repeating a leading six-C category or showing the description. Descriptions
+remain in Function. Choose **Suggestion**, **GitHub** (requires a linked A4
+entry point), or **Speckle** (only the six predefined adapters). The JSON run
+dropdown previews shared/discovered results; it never changes the shared
+selection or sends data automatically. GitHub code still runs locally.
+
+The former Speckle model/property/IFC/count/display pipeline now consists of
+six-C **suggestions** by default. Existing names, IDs, sockets, wires, notes,
+implementation links and result/review histories are retained. Authorized
+editors receive an unsaved conversion draft; only the normal **Save** shares it.
+Read-only inspection does not rewrite the saved diagram or create a recovery
+draft. A different or unreadable local backup must be resolved before the
+conversion replaces it. Copies and pastes reset these implementation choices
+to planning rather than carrying executable opt-in.
+
 **Profile** contains your team's public GitHub repository setting and
 **Open repository**. Team members can update the shared setting with
 **Update team repository**; concurrent updates are conflict-checked. Existing
@@ -58,7 +74,7 @@ retarget existing links. Developing code follows the branch; discovered result
 files are commit-pinned. The file snapshot does not prove which code ran.
 **Manual code link (other layouts)** retains the previous hyperlink workflow.
 
-**Settings**, after Subject diagrams, contains downloads/imports and backup
+**Settings** contains downloads/imports and backup
 controls. **Reload saved version** fetches the online shared version.
 **Restore local backup** loads this account's unsaved browser copy without saving
 it online; **Keep saved version** resolves a different backup without restoring
@@ -84,6 +100,44 @@ team or **Assign my team** in its details. Suggestions remain non-executable
 proposals. Use **Save subject diagram** to share edits, or **Save team diagram**
 for the separate team workspace. Each focus has conflict-checked revisions,
 explicit browser recovery and its own JSON download.
+
+### Building-aware information requests
+
+Facilitators maintain **Settings -> Buildings and models**. The registry starts
+with 2508, 2601, 2602, 2606, 2608, 2609 and existing building **308X**.
+Add real IFC revision labels and stable, credential-free HTTPS source links
+before sending requests. Building identity is separate from revision; revisions
+are append-only. No IFC versions or links are invented.
+
+On a shared subject information connection, **Send request** stages a draft
+with an exact ready shared JSON result, instructions, requested building/IFC
+revision and optional baseline building/revision (for example 308X -> 2606).
+Input links must be public GitHub JSON files pinned to a full 40-character commit,
+without query strings/fragments. Identifying metadata is limited to 4,000
+characters per field. **Save subject diagram** delivers atomically; a failed or
+conflicting save delivers nothing and keeps the draft. Team-workspace connections
+are not supported for requests.
+
+**Information requests** has Received/Sent views, an awaiting-response badge and
+clickable in-app notices opening the exact request. Notices refresh every 30
+seconds; opening one marks only your own read state, not team acceptance.
+Receiving-team members/facilitators can save **In progress**, **Blocked** (with
+an explanation) or **Result returned**. Return an existing saved ready shared
+JSON result and explicitly declare its suitability/differences for the requested
+models. Requesters/facilitators can cancel; returned/cancelled requests are
+closed. **Save response** is independent of diagram saves.
+
+Delivered input/model/function references and response history remain separate
+from later diagram selections. Permissions and revision conflicts are enforced
+by the server. These are ISO-informed information exchanges, not a prescribed
+ISO 19650 workflow, formal approval or Published status. There is no email/push,
+hosted execution or BoxBuild implementation.
+
+Apply the additive [information-exchanges migration](supabase/migrations/20261129_information_exchanges.sql)
+after the existing workspace/focus migrations. Delivered requests, registry
+records, private reads and events live in separate database tables; diagram
+downloads/combined exports retain staged drafts but do not export those tables.
+See the [workshop guide](WORKSHOP_GUIDE.md) and [database setup](supabase/README.md).
 
 ### Week 12: share, review and use results
 
@@ -124,8 +178,9 @@ engineering correctness. Any member may edit the shared subject canvas, but
 other teams' workspaces remain read-only. Save with **Save subject diagram** to
 share changes; recovery, conflict checks, downloads and exports retain the new
 fields. Old canvases still load. Do not delete a block/connection whose embedded
-result/response history you want to keep. No database migration or Python-template
-change is required. See the [workshop guide](WORKSHOP_GUIDE.md).
+result/response history you want to keep. This embedded review/use workflow needs
+no additional migration or Python-template change; the separate request inbox
+requires the migration described above. See the [workshop guide](WORKSHOP_GUIDE.md).
 
 ### Canvas exports and editing
 
@@ -189,7 +244,8 @@ The target URL is `https://tools.boxbuild.dk`. Render uses Node 24.x from
 [.node-version](.node-version), installs from the lockfile, then runs the full
 test/build gate with `npm run validate` before starting Express.
 
-**Before deploying**, register a production Speckle app with this exact callback:
+**Before enabling the optional Speckle implementation**, register a production
+Speckle app with this exact callback:
 
 ```text
 https://tools.boxbuild.dk/speckle/callback
@@ -203,9 +259,23 @@ No app secret or personal access token is required.
 See the [production setup and release checklist](supabase/README.md#4-deploy-or-run-locally)
 for dashboard settings, backup and post-deploy checks.
 
-Toolbench now starts with **Capture > Speckle model**: connect Speckle, enter a
-project URL, choose a model and exact version, then save the reference. This
-block captures a reference, not the model itself.
+### Optional Speckle-property implementation
+
+Prefer local IFC/Python analyses for native IFC and IfcOpenShell. Speckle
+property records are not native IFC models or IfcOpenShell entities; enabling
+this option does not certify that an analysis works.
+
+For the retained experimental property-counting controls, open a suggestion's
+**Implementation** and explicitly choose **Speckle properties**. Opt in on
+each connected step separately, before reading data. Planning startup makes
+no Speckle configuration/authentication/data request. Opting in initializes
+the connection controls but does not automatically read or calculate.
+Changing implementation approach clears browser runtime drafts; saved
+configuration and historical output remain available separately.
+
+In **Model reference**, choose that implementation, connect Speckle, enter a
+project URL, choose a model and exact version, then save the reference.
+This captures a reference, not the model itself.
 Choosing a version only stages it: click **Use selected version** to update the
 block's applied reference. The inspector confirms the pending selection.
 For troubleshooting, the browser console logs `[node-comply Speckle]` events for
@@ -223,8 +293,10 @@ in the inspector and console. A single GraphQL request (including its response
 body) has a 20-second timeout, reported explicitly; no partial result is captured.
 Large graphs may require many pages even when each request completes normally.
 
-For IFC-class counts, add and wire:
-**Speckle model → Load model properties → IFC filter → Count elements → Display value**.
+For the optional IFC-class property-counting example, add and wire suggestions:
+**Model reference → Read model data → Select IFC elements → Count elements → Display result**.
+Choose the Speckle implementation on all five steps. The controls below retain
+their original Speckle/property-reader terminology.
 Choose **Read model properties** once in the loader. Its **Model properties**
 output can feed several IFC filters, for example one for `IfcWindow` and one
 for `IfcSlab`. In each filter, choose the actual property path corresponding to
@@ -243,11 +315,12 @@ loader. A successful reread or changed model/version invalidates downstream
 filters/counts; reapply the filters and recalculate. No raw property tables are
 added to shared workspace storage or exports.
 Existing combined **Capture: IFC elements** blocks remain usable with their
-original direct model input and read/capture controls. They are not converted
-automatically. To share one read, add the new loader and filters; their ID outputs
-can connect to existing Count blocks after removing the old input wires.
+original direct model input and read/capture controls after explicit Speckle
+opt-in. They also become suggestions by default; conversion does not rewire
+them. To share one read, add a loader and filters; their ID outputs can connect
+to Count blocks after deliberately removing the old input wires.
 
-Display value is a read-only text box on the canvas and in its details, with an
+Within the opted-in pipeline, Display value is a read-only text box on the canvas and in its details, with an
 editable result label. It accepts one Count output and updates after calculation
 without another trigger. Missing/stale data replaces the number with a warning;
 a valid zero is displayed as `0`. The displayed value is derived from the saved

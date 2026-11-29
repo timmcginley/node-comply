@@ -7,20 +7,21 @@ import { isPropertyLoader, isElementFunction, isElementCapture, isElementCount, 
 import { selectionBounds, blocksInSelection, blockSummary, canvasShortcut, copyPatch, pastePatch } from './toolbench-edit.js';
 import { addSharedResult, addExchange } from './handoff-data.js';
 import { sharedResultDetails, exchangeDetails } from './handoff-ui.js';
-import { implementationUrl, isFunctionBlock } from './implementation-data.js';
+import { implementationUrl, isFunctionBlock, blockDisplayTitle } from './implementation-data.js';
 import { createAnalysisBrowser } from './github-analysis-ui.js';
+import { hasSpeckleImplementation, speckleEnabled } from './speckle-implementation.js';
 import './toolbench.css';
 
-const width = 232;
+const width = 260;
 const rowHeight = 30;
 const number = value => Number.isFinite(value) ? value : 30;
 const functionCategory = node => isCapture(node) || isPropertyLoader(node) || isElementCapture(node) ? 'Capture' : isElementCount(node) ? 'Calculate' :
   isValueDisplay(node) ? 'Communicate' : SIX_CATEGORIES.includes(node.category) ? node.category : '';
 const option = (value, title, selected) => `<option value="${html(value)}" ${selected === value ? 'selected' : ''}>${html(title)}</option>`;
 
-export function mountToolbench({ container, getRecords, getTeam, getTeams, getOwnTeam = () => '', getTitle = () => 'Toolbench', isSubject = () => false, openTeamDiagram, openFunction, openJsonResult, onSelectionChange = () => {}, modelers, isSourceReady, canEdit, getUserId, prepareLeave, persist, revealSource }) {
+export function mountToolbench({ container, getRecords, getTeam, getTeams, getOwnTeam = () => '', getAccess = () => ({}), getTitle = () => 'Toolbench', isSubject = () => false, openTeamDiagram, openFunction, openJsonResult, sendRequest, openRequests, onSelectionChange = () => {}, modelers, isSourceReady, canEdit, getUserId, prepareLeave, persist, revealSource }) {
   container.innerHTML = `<div class="tb-page">
-    <div class="tb-toolbar"><div><h2><span id="tbTitle">${html(getTitle())}</span> <small>experimental</small></h2><p>Load a model's properties once, share them across IFC filters, calculate and display counts. No Python runs here.</p></div>
+    <div class="tb-toolbar"><div><h2><span id="tbTitle">${html(getTitle())}</span></h2><p>Map your analysis steps and link local IFC/Python code and results. Suggestions do not execute code.</p></div>
       <button class="button" id="tbDelete" disabled>Delete selected</button>
       <button class="button" id="tbCopy" disabled>Copy selected</button>
       <button class="button" id="tbPaste" disabled>Paste</button>
@@ -28,18 +29,18 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       <button class="button" id="tbFit">Fit patch</button>
       <label>Zoom<select id="tbZoom"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
     </div>
-    <div id="tbSpeckle"></div>
+    <div id="tbSpeckle" hidden></div>
     <div class="tb-layout">
       <aside class="tb-tray" aria-label="Function palette"><h3>Suggestions</h3>
         <label>Six-C category<select id="tbSuggestionCategory">${SIX_CATEGORIES.map(category => option(category, category, 'Capture')).join('')}</select></label>
         <button class="button" id="tbAddSuggestion">+ Suggestion</button>
         <button class="button" data-tb-add="data">+ Information input</button>
-        <small>Propose a tool; assign any team in its details. Not executable.</small><h3>Functions</h3>
-        <details open data-tb-category="Capture"><summary>Capture</summary><button class="tb-tray-item" id="tbAddCapture">Speckle model<small>Project / model / exact version</small></button>
-          <button class="tb-tray-item" id="tbAddProperties">Load model properties<small>Read once, share with several filters</small></button>
-          <button class="tb-tray-item" id="tbAddElements">IFC filter<small>Subset by exact class, e.g. IfcWindow</small></button></details>
-        <details open data-tb-category="Calculate"><summary>Calculate</summary><button class="tb-tray-item" id="tbAddCount">Count elements<small>Count unique captured element IDs</small></button></details>
-        <details open data-tb-category="Communicate"><summary>Communicate</summary><button class="tb-tray-item" id="tbAddDisplay">Display value<small>Read-only text box for the count output</small></button></details>
+        <small>Propose a tool; assign any team in its details. Not executable.</small><h3>Suggestion starters</h3>
+        <details open data-tb-category="Capture"><summary>Capture</summary><button class="tb-tray-item" id="tbAddCapture">Model reference<small>Identify the model and version</small></button>
+          <button class="tb-tray-item" id="tbAddProperties">Read model data<small>Describe the data your analysis needs</small></button>
+          <button class="tb-tray-item" id="tbAddElements">Select IFC elements<small>Plan a subset, e.g. IfcWindow</small></button></details>
+        <details open data-tb-category="Calculate"><summary>Calculate</summary><button class="tb-tray-item" id="tbAddCount">Count elements<small>Plan a count of selected elements</small></button></details>
+        <details open data-tb-category="Communicate"><summary>Communicate</summary><button class="tb-tray-item" id="tbAddDisplay">Display result<small>Plan how to communicate your output</small></button></details>
         ${['Connect', 'Check', 'Compare'].map(category => `<details data-tb-category="${category}"><summary>${category}</summary><small>No functions added yet.</small></details>`).join('')}
         <details><summary>Earlier planning blocks</summary><p>Existing patches remain editable. These are sketches, not executable functions.</p>
         <button class="button" data-tb-add="activity">+ Tool / activity</button>
@@ -50,7 +51,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       </aside>
       <div class="tb-stage" id="tbStage" aria-label="Visual tool planning canvas" tabindex="0">
         <div id="tbSizer"><div id="tbWorld"><svg id="tbWires" aria-label="Connections"></svg><div id="tbBlocks"></div></div></div>
-        <div id="tbEmpty">Add a six-C suggestion to propose a tool,<br>or start with Capture: Speckle model to work with model data.</div>
+        <div id="tbEmpty">Add a six-C suggestion, then link its local analysis.<br>Optional Speckle controls require an explicit implementation choice.</div>
       </div>
       <aside class="tb-inspector" id="tbInspector" aria-label="Selected block or connection"></aside>
     </div>
@@ -61,13 +62,23 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   const selection = new Map();
   let clipboard = null, clipboardSource = null, pasteCount = 0, skipCanvasClick = false, userId = getUserId();
   const analysisBrowser = createAnalysisBrowser({ openJsonResult });
+  const previewChoices = new Map();
+  const jsonChoices = node => [
+    ...(node.sharedResults || []).filter(result => /^https:\/\/(?:github\.com|raw\.githubusercontent\.com)\//.test(result.url) && /\.json(?:[?#]|$)/i.test(result.url))
+      .map(result => ({ key: `shared:${result.id}`, result })),
+    ...analysisBrowser.availableResults(node)
+  ];
+  const approach = node => node.implementationMode || (node.analysisLink ? 'github' : 'planning');
+  const approachOptions = node => `${option('planning', 'Suggestion', approach(node))}
+    <option value="github" ${approach(node) === 'github' ? 'selected' : ''} ${node.analysisLink ? '' : 'disabled'}>GitHub${node.analysisLink ? '' : ' (link A4 in inspector)'}</option>
+    ${hasSpeckleImplementation(node) ? `<option value="speckle" ${approach(node) === 'speckle' ? 'selected' : ''} ${node.functionVersion === 1 ? '' : 'disabled'}>Speckle</option>` : ''}`;
   const records = () => getRecords();
   const nodes = () => records().toolbenchNodes;
   const wires = () => records().toolbenchWires;
   const findNode = id => nodes().find(node => node.id === id);
   const height = node => {
-    const summaryRows = blockSummary(node, records()).length;
-    return 97 + Math.max(node.inputs.length, node.outputs.length) * rowHeight +
+    const summaryRows = isFunctionBlock(node) ? 0 : blockSummary(node, records()).length;
+    return (isFunctionBlock(node) ? 148 : 97) + Math.max(node.inputs.length, node.outputs.length) * rowHeight +
       (isValueDisplay(node) ? 90 : 0) + (summaryRows ? summaryRows * 42 + 8 : 0);
   };
   const selectionKey = item => `${item.type}:${item.id}`;
@@ -87,11 +98,19 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   const source = () => isSourceReady() ? projectBpmn(modelers.general) : { nodes: [], wires: [] };
   const feedback = text => { $('tbFeedback').textContent = text; };
   let elementFlow = null;
+  let speckleSetup = null;
   const speckle = mountSpeckle({ container: $('tbSpeckle'), getUserId, canEdit, getRecords, persist, prepareLeave, feedback,
     onConnectionChange: () => { elementFlow?.reset(); render(); } });
   elementFlow = mountElementFlow({ getRecords, canEdit, readProperties: (reference, onProgress) => speckle.readProperties(reference, onProgress), persist, feedback,
     selectNode: id => { choose({ type: 'node', id }); render(); focusSelection(); } });
   const save = () => persist();
+  function ensureSpeckle() {
+    if (!speckleSetup) {
+      speckleSetup = speckle.init();
+      speckleSetup.then(() => render(), error => feedback(error.message));
+    }
+    return speckleSetup;
+  }
   const escapeSelection = () => { pending = null; gesture = null; $('tbPreview')?.remove(); $('tbMarquee')?.remove(); };
   function restoreMove() {
     if (gesture?.type !== 'node') return;
@@ -152,7 +171,11 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     if (!node) return null;
     const ports = direction === 'out' ? node.outputs : node.inputs;
     const index = ports.findIndex(port => port.id === portId);
-    return { x: number(node.x) + (direction === 'out' ? width : 0), y: number(node.y) + (index < 0 ? height(node) / 2 : 99 + index * rowHeight) };
+    const socket = [...container.querySelectorAll('.tb-socket')].find(item =>
+      item.dataset.tbNode === nodeId && item.dataset.tbPortId === portId && item.dataset.tbDirection === direction)?.querySelector('i');
+    const rect = socket?.getBoundingClientRect(), world = $('tbWorld').getBoundingClientRect();
+    if (rect?.width && world.width) return { x: (rect.left + rect.width / 2 - world.left) / zoom, y: (rect.top + rect.height / 2 - world.top) / zoom };
+    return { x: number(node.x) + (direction === 'out' ? width : 0), y: number(node.y) + (index < 0 ? height(node) / 2 : (isFunctionBlock(node) ? 150 : 99) + index * rowHeight) };
   }
   const path = (from, to) => {
     const bend = Math.max(50, Math.abs(to.x - from.x) / 2);
@@ -200,7 +223,10 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
         ${changed ? '<p class="tb-warning">BPMN endpoints changed. Review this canvas handoff.</p>' : ''}
         ${wire.kind === 'data' ? `<form id="tbWireForm"><label>What information passes here?<input name="label" required value="${html(wire.label)}"></label><label>Format, units, model revision or acceptance note<textarea name="note">${html(wire.note || '')}</textarea></label><button class="button primary">Save handoff</button></form>
           <p>This connection does not execute code or prove use. Responses below, if recorded, are receiver declarations.</p>
-          ${isSubject() ? exchangeDetails(wire, records(), { canEdit: canEdit(), teams: getTeams(), ownTeam: getOwnTeam() }) : '<p>Record cross-team result reviews and use on the shared subject canvas, where receiving teams can respond.</p>'}
+          ${isSubject() ? `<h4>Information requests</h4><button class="button" data-tb-send-request ${getAccess().facilitator || findNode(wire.from)?.owner === getOwnTeam() ? '' : 'disabled'}>Send request</button>
+            <button class="button" data-tb-open-requests>Open information requests</button><p>Send stages a draft. Save subject diagram delivers it. Requests preserve exact input and model context.</p>
+            <p>${(records().requestDrafts || []).filter(draft => draft.wireId === wire.id).length} request draft(s) staged on this connection.</p>
+            ${exchangeDetails(wire, records(), { canEdit: canEdit(), teams: getTeams(), ownTeam: getOwnTeam() })}` : '<p>Record cross-team result reviews and use on the shared subject canvas, where receiving teams can respond.</p>'}
           ${!records().dependencies.some(item => item.toolbenchWireId === wire.id) ? '<p class="tb-warning">Linked handoff missing; save to recreate it deliberately.</p>' : ''}` :
           `<p>${wire.kind === 'sequence' ? 'Order does not mean information transfer. Gateways and human tasks retain their BPMN meaning; no execution is inferred.' : 'An explicit BPMN association is a candidate information handoff, not an agreed contract.'}</p>
           ${wire.kind === 'association' ? '<button class="button" data-tb-confirm>Use as proposed handoff</button>' : ''}`}
@@ -213,6 +239,17 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       canEdit: canEdit(), providerTeamId: node.owner || (!isSubject() ? getTeam()?.id : '')
     });
     const implementationDetails = () => `<details><summary>Implementation</summary>
+      <label>Implementation approach<select id="tbImplementationMode">${approachOptions(node)}</select></label>
+      <p>GitHub links an A4 analysis; Python runs locally. Linking code is not verification.</p>
+      ${hasSpeckleImplementation(node) ? `
+      <p>Speckle property data are not a native IFC model or IfcOpenShell entities. Prefer local IFC/Python for those libraries. Speckle controls are optional and do not validate your analysis. Each connected step must opt in separately.</p>
+      <details><summary>Retained Speckle configuration / historical output</summary>
+        <p>These saved fields are retained, not evidence of current execution.</p>
+        ${node.capture ? `<p>Model: ${html(node.capture.modelName || node.capture.modelId)}<br>Version: ${html(node.capture.versionId)}</p>` : ''}
+        ${node.ifcClass ? `<p>Class: ${html(node.ifcClass)}<br>Property: ${html(node.classificationPath || 'Not selected')}</p>` : ''}
+        ${node.countResult ? `<p>Previously recorded count: ${html(node.countResult.value)}</p>` : ''}
+        ${node.functionVersion !== 1 ? '<p class="tb-warning">This archived implementation version is not supported; use a local analysis instead.</p>' : ''}
+      </details>${speckleEnabled(node) ? '<div id="tbSpeckleImplementation" class="tb-speckle-implementation"></div>' : ''}` : ''}
       <div id="tbAnalysisBrowser" class="tb-analysis-browser"></div>
       ${node.implementationUrl ? `<p><a href="${html(node.implementationUrl)}" target="_blank" rel="noopener noreferrer">Open code on GitHub</a></p>` : ''}
       <details><summary>Manual code link (other layouts)</summary><form id="tbImplementationForm"><fieldset ${canEdit() ? '' : 'disabled'}><label>GitHub code link<input name="url" type="url" value="${html(node.implementationUrl || '')}" placeholder="https://github.com/team/repo/tree/main/A4/function"></label>
@@ -220,12 +257,6 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       <p>A branch link follows developing code; a commit link pins it. This does not execute code or change a shared result's recorded code revision.</p></details>`;
     const functionLink = () => openFunction && isFunctionBlock(node)
       ? `<button class="button" data-tb-open-function="${html(node.id)}">Inspect function</button>` : '';
-    if (isCapture(node) || isElementFunction(node)) {
-      if (isCapture(node)) speckle.renderCapture(inspector, node);
-      else elementFlow.renderInspector(inspector, node);
-      inspector.insertAdjacentHTML('beforeend', `${functionLink()}${implementationDetails()}${resultDetails()}`);
-      return;
-    }
     const sourceIds = isSourceReady() ? new Set(projection.nodes.map(item => item.sourceId)) : null;
     const warnings = blockWarnings(node.id, records(), sourceIds);
     if (node.sourceId && !isSourceReady()) warnings.unshift('BPMN source unavailable');
@@ -245,7 +276,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       ${warnings.map(text => `<p class="tb-warning">${html(text)}</p>`).join('')}
       ${node.sourceId && !isSourceReady() ? '<p class="tb-warning">BPMN source is unavailable or still loading; deletion cannot be assessed.</p>' : ''}
       <form id="tbNodeForm"><label>Name<input name="title" required value="${html(node.title)}"></label>
-        ${node.kind === 'suggestion' ? `<p>A suggestion is a proposal, not an implemented or verified function.</p><label>Six-C category<select name="category">${SIX_CATEGORIES.map(category => option(category, category, node.category)).join('')}</select></label>` : ''}
+        ${node.kind === 'suggestion' ? `<p>${approach(node) === 'planning' ? 'A suggestion is a proposal, not an implemented or verified function.' : 'Implementation selected; execution and suitability are not verified.'}</p><label>Six-C category<select name="category">${SIX_CATEGORIES.map(category => option(category, category, node.category)).join('')}</select></label>` : ''}
         ${node.kind === 'data' ? `<p>Planning information input only. This does not load data or configure executable Capture functions.</p>
           <label>Value / description<textarea name="informationValue">${html(node.informationValue ?? '')}</textarea></label>
           <label>Units (optional)<input name="informationUnits" value="${html(node.informationUnits || '')}"></label>
@@ -303,11 +334,14 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       ).join('');
       const display = isValueDisplay(node) ? `<div class="tb-display-box"><label>${html(node.displayLabel || 'Count')}
         <textarea class="tb-display-value ${execution.current ? '' : 'pending'}" readonly aria-live="polite">${html(execution.current ? String(execution.value) : execution.text)}</textarea></label></div>` : '';
-      const summary = blockSummary(node, records());
+      const summary = isFunctionBlock(node) ? [] : blockSummary(node, records());
       const values = summary.length ? `<div class="tb-block-summary">${summary.map(([label, value]) => `<div class="tb-summary-row"><small>${html(label)}</small><span title="${html(value)}">${html(value)}</span></div>`).join('')}</div>` : '';
       return `<article class="tb-block ${html(node.kind)} ${selection.has(`node:${node.id}`) ? 'selected' : ''}" data-block="${html(node.id)}" data-tb-category="${category}" style="left:${number(node.x)}px;top:${number(node.y)}px;width:${width}px">
-        <button class="tb-block-head" data-tb-select="${html(node.id)}" aria-pressed="${selection.has(`node:${node.id}`)}" title="${html(node.title)} — drag to move; arrow keys also move selected blocks"><small>${html(node.owner || (node.kind === 'suggestion' ? 'Unassigned' : getTeam()?.id || ''))} · ${category ? `<span class="tb-category">${category}</span>` : html(['bpmn:UserTask', 'bpmn:ManualTask'].includes(node.sourceType) ? 'human activity' : node.kind === 'data' ? 'information' : node.kind)}</small><strong>${html(node.title)}</strong></button>
-        <div class="tb-badge ${warnings.length ? 'warning' : ''}" title="${html(warnings.join('; '))}">${html(status)}${warnings.length > 1 ? ` +${warnings.length - 1}` : ''}</div>${ports}${values}${display}</article>`;
+        <button class="tb-block-head" data-tb-select="${html(node.id)}" aria-pressed="${selection.has(`node:${node.id}`)}" title="${html(node.title)} — drag to move; arrow keys also move selected blocks"><strong>${html(isFunctionBlock(node) ? blockDisplayTitle(node) : node.title)}</strong><small>${html(node.owner || (node.kind === 'suggestion' ? 'Unassigned' : getTeam()?.id || ''))} · ${category ? `<span class="tb-category">${category}</span>` : html(['bpmn:UserTask', 'bpmn:ManualTask'].includes(node.sourceType) ? 'human activity' : node.kind === 'data' ? 'information' : node.kind)}</small></button>
+        ${isFunctionBlock(node) ? `<div class="tb-block-controls"><label>Implementation<select data-tb-approach="${html(node.id)}" aria-label="Implementation for ${html(blockDisplayTitle(node))}">${approachOptions(node)}</select></label>
+          <label class="tb-output-choice"><span>Output JSON</span><select data-tb-json="${html(node.id)}" aria-label="Output JSON for ${html(blockDisplayTitle(node))}">${option('', 'Output JSON / run')}
+          ${jsonChoices(node).map(choice => option(choice.key, `${choice.result.title} - ${choice.result.createdAt || choice.result.model || ''}`, previewChoices.get(node.id))).join('')}</select></label></div>` :
+          `<div class="tb-badge ${warnings.length ? 'warning' : ''}" title="${html(warnings.join('; '))}">${html(status)}${warnings.length > 1 ? ` +${warnings.length - 1}` : ''}</div>`}${ports}${values}${display}</article>`;
     }).join('');
     const worldWidth = Math.max(1200, ...nodes().map(node => number(node.x) + width + 100));
     const worldHeight = Math.max(750, ...nodes().map(node => number(node.y) + height(node) + 100));
@@ -321,24 +355,34 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     $('tbClipboard').hidden = !clipboard;
     $('tbClipboard').textContent = clipboard ? `${clipboard.nodes.length} block(s) copied in this tab. Switch Team/Subject diagrams or subject, then Paste.` : '';
     for (const control of container.querySelectorAll('button, input, textarea, select')) {
-      if (control.closest('#tbSpeckle') || control.closest('#tbInspector') && (isCapture(findNode(selected?.id)) || isElementFunction(findNode(selected?.id)))) continue;
-      if (control.matches('#tbFit, #tbZoom, [data-tb-select], [data-tb-wire], [data-tb-source], [data-tb-open-team], [data-tb-open-function], [data-tb-preview-result], .tb-display-value')) continue;
+      if (control.closest('#tbSpeckle')) continue;
+      if (control.matches('#tbFit, #tbZoom, [data-tb-select], [data-tb-wire], [data-tb-source], [data-tb-open-team], [data-tb-open-function], [data-tb-preview-result], [data-tb-json], [data-tb-open-requests], .tb-display-value')) continue;
       if (control.id === 'tbCopy') { control.disabled = !selectedNodes().length; continue; }
       control.disabled = !canEdit() || (control.id === 'tbDelete' && !selected);
       if (control.id === 'tbPaste' && !clipboard) control.disabled = true;
       if (control.hasAttribute('data-tb-assign-self') && !getOwnTeam()) control.disabled = true;
+      if (control.hasAttribute('data-tb-send-request') && !getAccess().facilitator && findNode(wires().find(wire => wire.id === selected?.id)?.from)?.owner !== getOwnTeam()) control.disabled = true;
     }
     const analysisHost = $('tbAnalysisBrowser');
     const node = selected?.type === 'node' ? findNode(selected.id) : null;
+    $('tbSpeckle').hidden = !speckleEnabled(node);
+    const runtimeHost = $('tbSpeckleImplementation');
+    if (runtimeHost && node) {
+      if (isCapture(node)) speckle.renderCapture(runtimeHost, node);
+      else elementFlow.renderInspector(runtimeHost, node);
+      ensureSpeckle();
+    }
     if (analysisHost && node) {
       const providerTeamId = node.owner || (!isSubject() ? getTeam()?.id : '');
       analysisBrowser.mount(analysisHost, {
         node, providerTeamId, canEdit,
+        onResultsChange: render,
         repositoryUrl: getTeams().find(team => team.id === providerTeamId)?.repositoryUrl,
         onLink(link, codeUrl) {
           if (!canEdit()) return feedback('This function is read-only.');
           node.analysisLink = link;
           node.implementationUrl = codeUrl;
+          node.implementationMode = 'github';
           save();
           $('tbAnalysisBrowser').closest('details').open = true;
           feedback('Analysis linked in this draft. Results are discovered, not shared or verified. Save this canvas to retain the link.');
@@ -410,46 +454,48 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   });
   $('tbAddCapture').addEventListener('click', () => {
     if (!canEdit()) return;
-    addBlock('capture', 'Capture: Speckle model', {
+    addBlock('suggestion', 'Capture: Model reference', {
       category: 'Capture', functionId: 'speckle.capture-model', functionVersion: 1,
-      inputs: [], outputs: [{ id: crypto.randomUUID(), label: 'Model version (not selected)' }]
+      implementationMode: 'planning', inputs: [], outputs: [{ id: crypto.randomUUID(), label: 'Model / version reference' }]
     });
-    feedback('Capture block added. Connect Speckle and choose its project, model and exact version.');
+    feedback('Model-reference suggestion added. Link local code/results or explicitly choose its optional Speckle implementation.');
   });
   $('tbAddProperties').addEventListener('click', () => {
     if (!canEdit()) return;
-    addBlock('capture', 'Capture: Load model properties', {
+    addBlock('suggestion', 'Capture: Read model data', {
       category: 'Capture', functionId: 'speckle.read-properties', functionVersion: 1,
-      inputs: [{ id: crypto.randomUUID(), label: 'Pinned model version' }],
-      outputs: [{ id: crypto.randomUUID(), label: 'Model properties' }]
+      implementationMode: 'planning', inputs: [{ id: crypto.randomUUID(), label: 'Model / version reference' }],
+      outputs: [{ id: crypto.randomUUID(), label: 'Model data' }]
     });
-    feedback('Property loader added. Wire a Speckle model here, read once, then connect its output to several IFC filters.');
+    feedback('Read-model-data suggestion added. Describe the native IFC data your local analysis needs; nothing has been read.');
   });
   $('tbAddElements').addEventListener('click', () => {
     if (!canEdit()) return;
-    addBlock('capture', 'Capture: IFC filter', {
+    addBlock('suggestion', 'Capture: Select IFC elements', {
       category: 'Capture', functionId: 'ifc.filter-elements', functionVersion: 1, ifcClass: 'IfcWindow', classificationPath: '',
-      inputs: [{ id: crypto.randomUUID(), label: 'Model properties' }],
+      implementationMode: 'planning', inputs: [{ id: crypto.randomUUID(), label: 'Model data' }],
       outputs: [{ id: crypto.randomUUID(), label: 'Unique element IDs' }]
     });
-    feedback('IFC filter added. Wire Load model properties here, choose its instance-class path and apply an exact IFC class. No new download is needed.');
+    feedback('Element-selection suggestion added. Define its scope and link an IFC/Python analysis; no filtering has run.');
   });
   $('tbAddCount').addEventListener('click', () => {
     if (!canEdit()) return;
-    addBlock('calculate', 'Calculate: Count elements', {
+    addBlock('suggestion', 'Calculate: Count elements', {
       category: 'Calculate', functionId: 'elements.count', functionVersion: 1,
+      implementationMode: 'planning',
       inputs: [{ id: crypto.randomUUID(), label: 'Unique element IDs' }],
       outputs: [{ id: crypto.randomUUID(), label: 'Count' }]
     });
-    feedback('Count added. Wire the IFC elements output here, then choose Calculate count.');
+    feedback('Count suggestion added. Connect its planned inputs and link code/results; no count has run.');
   });
   $('tbAddDisplay').addEventListener('click', () => {
     if (!canEdit()) return;
-    addBlock('communicate', 'Communicate: Display value', {
+    addBlock('suggestion', 'Communicate: Display result', {
       category: 'Communicate', functionId: 'communicate.display-value', functionVersion: 1, displayLabel: 'Count',
+      implementationMode: 'planning',
       inputs: [{ id: crypto.randomUUID(), label: 'Count' }], outputs: []
     });
-    feedback('Display added. Wire Count to its input. The read-only text box follows the current calculation; it does not run it.');
+    feedback('Display-result suggestion added. Describe how you communicate the analysis; no live result is inferred.');
   });
   $('tbZoom').addEventListener('change', event => { zoom = Number(event.target.value); render(); });
   $('tbFit').addEventListener('click', () => {
@@ -538,7 +584,32 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     feedback('Canvas plan changed. Browser recovery is updated; save this canvas to commit it. Nothing has been executed or accepted.');
   });
   container.addEventListener('change', event => {
+    if (event.target.dataset.tbJson) {
+      const node = findNode(event.target.dataset.tbJson);
+      const choice = node && jsonChoices(node).find(item => item.key === event.target.value);
+      if (!choice) return;
+      previewChoices.set(node.id, choice.key);
+      return openJsonResult(choice.result);
+    }
     if (!canEdit()) return;
+    if (event.target.id === 'tbImplementationMode' || event.target.dataset.tbApproach) {
+      const node = findNode(event.target.dataset.tbApproach || selected?.id);
+      const mode = event.target.value;
+      if (!isFunctionBlock(node) || !['planning', 'github', 'speckle'].includes(mode) ||
+          mode === 'github' && !node.analysisLink || mode === 'speckle' && (!hasSpeckleImplementation(node) || node.functionVersion !== 1)) {
+        return feedback('Choose a supported implementation approach.');
+      }
+      speckle.reset();
+      elementFlow.reset();
+      node.implementationMode = mode;
+      choose({ type: 'node', id: node.id });
+      save();
+      $('tbAnalysisBrowser').closest('details').open = true;
+      return feedback(mode === 'speckle'
+        ? 'Optional Speckle controls enabled for this step only. Speckle properties are not native IFC; no read/calculation was started.'
+        : mode === 'github' ? 'Linked A4 implementation selected. Python still runs locally; no execution or result sharing occurred.'
+          : 'Suggestion selected. Saved configuration/results are retained, not treated as current execution.');
+    }
     if (event.target.id === 'tbSharedSelection') {
       const node = findNode(selected?.id);
       if (!node) return feedback('The providing block is missing.');
@@ -580,6 +651,17 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     }
     if (button.dataset.tbOpenFunction) {
       Promise.resolve(openFunction(button.dataset.tbOpenFunction)).catch(error => feedback(error.message));
+      return;
+    }
+    if (button.hasAttribute('data-tb-send-request')) {
+      try {
+        if (!isSubject() || !canEdit()) throw new Error('Requests can only be staged on editable shared subject connections.');
+        sendRequest(wires().find(wire => wire.id === selected?.id));
+      } catch (error) { feedback(error.message); }
+      return;
+    }
+    if (button.hasAttribute('data-tb-open-requests')) {
+      Promise.resolve(openRequests()).catch(error => feedback(error.message));
       return;
     }
     if (button.dataset.tbPreviewResult) {
@@ -827,6 +909,10 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   });
   return {
     render,
+    selectWire(id) {
+      if (!wires().some(wire => wire.id === id)) throw new Error('The original connection is no longer in this subject diagram. Its request history is retained.');
+      choose({ type: 'wire', id }); render();
+    },
     selectFunction(id) {
       const node = findNode(id);
       if (!isFunctionBlock(node)) throw new Error('Choose an existing function block.');
@@ -839,9 +925,9 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       const details = suggestionDetails(title, category, getOwnTeam(), getTeams().map(team => team.id));
       return addBlock('suggestion', details.title, { category: details.category, owner: details.owner });
     },
-    initSpeckle: () => speckle.init(),
+    initSpeckle: () => speckle.callbackPending ? ensureSpeckle() : false,
     setUser: id => {
-      if (id !== userId) { clipboard = null; clipboardSource = null; pasteCount = 0; analysisBrowser.clear(); }
+      if (id !== userId) { clipboard = null; clipboardSource = null; pasteCount = 0; analysisBrowser.clear(); previewChoices.clear(); }
       userId = id;
       speckle.setUser(id);
     },

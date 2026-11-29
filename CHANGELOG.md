@@ -7,6 +7,58 @@ do not imply a deployment or release.
 
 ## 2026-11-29
 
+### Compact function cards and building-aware information requests
+
+- Moved function names above team/category capsules, removed canvas descriptions
+  and repeated leading category names, and aligned wires to actual sockets.
+  Function inspector descriptions remain. Added Suggestion/GitHub/fixed Speckle
+  choices and read-only shared/discovered JSON run previews.
+- Added facilitator-maintained Buildings and models, seeded with 2508, 2601,
+  2602, 2606, 2608, 2609 and existing 308X. Real IFC revision labels/links are
+  append-only and must be configured; no versions or URLs are invented.
+- Subject data connections stage identified requests with ready commit-pinned
+  shared JSON, instructions, requested model/revision and optional baseline.
+  Normal Save subject diagram delivers atomically and clears successful drafts.
+  Old payloads without the new optional collection remain compatible.
+- Added Received/Sent inbox views, awaiting-response badge, exact-request in-app
+  notices and per-user reads. Receivers/facilitators save progress/blockers or
+  return an existing saved JSON result with an explicit suitability declaration;
+  senders/facilitators cancel. Server-enforced roles, revision conflicts and
+  immutable request/event history do not rely on browser controls.
+- Added the additive information-exchanges migration. Inbox/registry/history
+  tables are separate from diagram exports, which retain only staged drafts.
+  These are ISO-informed exchanges, not formal approval or Published status.
+  No hosted execution, email/push or BoxBuild adapter.
+- Validation: 76 focused model/storage/export/discovery/copy/subject/PostgreSQL
+  tests and production build passed. Final isolated Edge/PGlite browser checks
+  passed compact layout, JSON-only previews/discovery, zero default Speckle
+  requests, no delivery before Save, 308X -> 2606 context, zero-pixel socket
+  endpoint error, notices/read privacy, receiver return, sender cancellation,
+  immutable IFC revision references, facilitator/member permissions, 390px
+  layout and sign-out clearing. Existing bundle-size warning remains.
+  No live credentials, hosted migrations, deployment, commit or push performed.
+
+### Speckle pipeline becomes suggestions with opt-in controls
+
+- Converted all six legacy model/property/IFC/count/display function types to
+  six-C suggestions by default, preserving IDs, names, sockets, connections,
+  configuration, code links and shared-result/review histories.
+- Added an Implementation choice for the retained experimental Speckle
+  controls, with an explicit native IFC/IfcOpenShell limitation. Each step
+  opts in independently; ordinary planning does not initialize Speckle.
+- Conversion is an authorized unsaved draft, shared only through normal Save.
+  Read-only views do not create drafts; different or unreadable local backups
+  block automatic replacement. Copy/paste resets execution opt-in.
+- Runtime guards prevent planning execution and ignore reads completed after
+  disabling the implementation. Saved explicit choices survive reload.
+- Validation: 98 focused tests and production build passed. An isolated
+  headless-browser fixture verified zero default Speckle requests, normal
+  editing/save/reload, retained histories, the mocked read/filter/count/display
+  pipeline, stale-read isolation, subject saves, foreign-team read-only
+  inspection, 390px layout, lazy mocked OAuth callback and sign-out isolation.
+  The existing bundle-size warning remains. No live credentials, hosted data
+  changes or deployment; no new database migration is required for this change.
+
 ### Connect functions to A4 analyses
 
 - Added shared, member-editable GitHub repository settings in Profile, with

@@ -55,8 +55,12 @@
 .tb-capture-saved { background: #f1f2f3; padding: 10px; border-radius: 4px; }
 .tb-inspector > label { display: block; margin: 12px 0; }
 .tb-block-head { display: block; background: transparent; border: 0; width: 100%; text-align: left; padding: 9px 12px 5px; cursor: grab; height: 56px; overflow: hidden; touch-action: none; color: var(--ink); }
-.tb-block-head small { display: block; color: #65737e; font-size: 10px; margin-bottom: 4px; }
-.tb-block-head strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.tb-block-head small { display: block; color: #65737e; font-size: 11px; margin-top: 5px; }
+.tb-block-head strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.tb-block-controls { padding: 4px 10px; height: 76px; box-sizing: border-box; }
+.tb-block-controls label { display: grid; grid-template-columns: 98px minmax(0, 1fr); align-items: center; font-size: 11px; margin: 0 0 7px; gap: 4px; }
+.tb-block-controls select { width: 100%; min-width: 0; height: 27px; padding: 2px; font-size: 11px; background: white; }
+.tb-output-choice span { visibility: hidden; }
 .tb-badge { font-size: 10px; padding: 4px 12px; color: #526575; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 24px; }
 .tb-badge.warning { color: #87500a; }
 .tb-display-box { margin: 6px 10px 0; height: 84px; }

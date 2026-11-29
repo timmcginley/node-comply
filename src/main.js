@@ -8,18 +8,21 @@ import { SIX_CATEGORIES } from './toolbench-data.js';
 import { isFunctionBlock } from './implementation-data.js';
 import { mountJsonPreview } from './json-preview.js';
 import { githubRepositoryUrl } from './github-analysis-data.js';
+import { convertSpeckleSuggestions } from './speckle-implementation.js';
 import { mountToolbench } from './toolbench.js';
 import { mountAuth } from './auth.js';
 import { createWorkspaceRepository, workspacePayload, importWorkspace, readRecovery, writeRecovery, sameWorkspace, WorkspaceConflict } from './workspace-store.js';
 import { mountFocusCanvases } from './focus-canvases.js';
 import { createFocusRepository } from './focus-data.js';
 import { exportAllCanvases } from './canvas-export.js';
+import { mountInformationRequests } from './information-requests-ui.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
 <header class="topbar">
   <div class="app-title"><h1>node-comply</h1><p>Connecting student claims, capabilities and evidence across disciplines</p></div>
   <button id="profileButton" class="button" aria-haspopup="dialog">Sign in</button>
+  <button id="requestNotice" class="button request-notice" hidden></button>
 </header>
 <dialog id="profileDialog"><div class="profile-heading"><h2>Profile</h2><button id="closeProfile" class="button">Close</button></div>
 <section id="auth" class="auth-area"></section>
@@ -39,6 +42,7 @@ app.innerHTML = `
   <button class="tab" data-tab="functions">Function</button>
   <button class="tab" data-tab="diagrams">Team diagrams</button>
   <button class="tab" data-tab="subjects">Subject diagrams</button>
+  <button class="tab" data-tab="information-requests">Information requests <span id="requestBadge" hidden></span></button>
   <button class="tab" data-tab="settings">Settings</button>
 </nav>
 <main>
@@ -66,6 +70,7 @@ app.innerHTML = `
     <div id="teamDiagramCanvas"><div id="toolbenchCanvas"></div></div>
   </section>
   <section id="subjects" class="tabpage"><div id="focusCanvases" class="workspace-bar"></div><div id="subjectDiagramCanvas"></div></section>
+  <section id="information-requests" class="tabpage"></section>
   <section id="settings" class="tabpage settings-page">
     <h2>Settings: saved versions and local backups</h2>
     <p>A saved version is shared online. A local backup belongs to this account in this browser and can contain unsaved changes. Restoring it does not save it online.</p>
@@ -74,6 +79,7 @@ app.innerHTML = `
     </section>
     <section class="settings-card"><h3>Subject diagram</h3><div id="subjectSettings"></div></section>
     <section class="settings-card"><h3>Course export</h3><button id="downloadCanvases" class="button" disabled>Download all diagrams</button><p id="canvasExportFeedback" role="status">All saved team and subject diagrams, plus this account's local backups. Does not save edits or include backups on other devices.</p></section>
+    <section id="buildingSettings" class="settings-card"></section>
   </section>
   <section id="design" class="tabpage active"><div class="design-page"><div class="design-intro"><h2>Your design claim</h2><p>Your team's starting point, from GitHub. Edit your README to update it.</p><p>Use <strong>Team diagrams</strong> to plan your analysis.</p><div class="design-source-row"><div id="designSource" class="status">Loading the team README…</div><button id="refreshDesign" class="button">Refresh from GitHub</button><button id="planDesignClaim" class="button primary" disabled>Plan this claim in Team diagrams</button></div></div><div id="designSections" class="design-sections"></div></div></section>
 </main>
@@ -100,6 +106,7 @@ let records = restoreWorkshop({});
 const diagramReady = { general: false, scoped: false };
 let session = null, repository = null, focusRepository = null, access = { teams: [], facilitator: false };
 let baseRevision = null, dirty = false, blocked = false, pendingTasks = 0;
+let pendingSpeckleConversion = false;
 let transition = Promise.resolve(), recoveryTask = Promise.resolve();
 let recoveryFailed = false, pendingSession;
 let recoveryPending = false;
@@ -122,6 +129,23 @@ const hasFunctionContext = () => inspectingFunction
   ? !!focusCanvases?.active || !!currentTeam
   : hasOwnFunctionContext();
 const functionRecords = () => focusCanvases?.active ? focusCanvases.records : records;
+const exchangeUI = mountInformationRequests({
+  container: $('information-requests'), settings: $('buildingSettings'), notice: $('requestNotice'), badge: $('requestBadge'),
+  getUserId: () => session?.user.id || null, getAccess: () => access, getOwnTeam: () => access.teams[0] || '', getTeams: () => teams,
+  getScope: () => focusCanvases?.active ? focusCanvases : null,
+  openInbox: () => navigate('information-requests'), openJson: result => jsonPreview.open(result),
+  async openOrigin(row, destination) {
+    if (!await focusCanvases.showSubject(row.focus_id)) return;
+    if (destination === 'function') {
+      const id = row.request_body.function.id;
+      if (!focusCanvases.records.toolbenchNodes.some(node => node.id === id)) throw new Error('The original function is no longer in the subject diagram. The request snapshot is retained.');
+      await navigate('functions', { inspectId: id });
+    } else {
+      await navigate('subjects');
+      toolbench.selectWire(row.request_body.wireId);
+    }
+  }
+});
 const elementName = el => el?.businessObject?.name || el?.type?.replace('bpmn:', '') || el?.id || 'Unnamed element';
 const toolbench = mountToolbench({
   container: $('toolbenchCanvas'), getRecords: () => focusCanvases?.active ? focusCanvases.records : records,
@@ -129,6 +153,9 @@ const toolbench = mountToolbench({
   getTeams: () => teams, getOwnTeam: () => access.teams[0] || '', modelers,
   getTitle: () => focusCanvases?.active ? 'Subject diagrams' : `Team diagrams${currentTeam ? ` - ${currentTeam.id}` : ''}`,
   isSubject: () => !!focusCanvases?.active,
+  getAccess: () => access,
+  sendRequest: wire => exchangeUI.compose(wire),
+  openRequests: () => navigate('information-requests'),
   openTeamDiagram,
   openJsonResult: result => jsonPreview.open(result),
   openFunction: async id => {
@@ -155,7 +182,8 @@ focusCanvases = mountFocusCanvases({
   getActiveTab: () => document.querySelector('.tab.active')?.dataset.tab,
   render: () => toolbench.render(), reset: () => toolbench.reset(), settingsContainer: $('subjectSettings'),
   openSettings: () => navigate('settings'),
-  onScopeChange: updateScopeVisibility, prepareLeaveTeam: mayLeaveDraft
+  onScopeChange: updateScopeVisibility, prepareLeaveTeam: mayLeaveDraft,
+  onSaved: () => exchangeUI.refresh()
 });
 
 function updateScopeVisibility() {
@@ -309,6 +337,10 @@ function enqueue(action) {
   updateControls();
   transition = transition.then(action).catch(reportError).finally(() => {
     --pendingTasks;
+    if (!pendingTasks && pendingSpeckleConversion && canEdit()) {
+      persist();
+      feedback('Legacy Speckle steps are now suggestions in this draft. Save team diagram to share the conversion; original configuration and histories are retained.');
+    }
     updateControls();
   });
   return transition;
@@ -323,6 +355,7 @@ async function snapshot() {
   return workspacePayload(teamId, savedRecords, diagrams);
 }
 function persist() {
+  pendingSpeckleConversion = false;
   dirty = true;
   updateControls();
   const userId = session?.user.id;
@@ -525,6 +558,7 @@ async function applyPayload(payload) {
   await validateDiagrams(payload.diagrams);
   await Promise.all(['general', 'scoped'].map(kind => loadDiagram(kind, payload.diagrams[kind])));
   records = restoreWorkshop(payload.records);
+  pendingSpeckleConversion = convertSpeckleSuggestions(records) > 0;
   toolbench.reset();
   renderRecords();
 }
@@ -535,6 +569,7 @@ async function selectTeam(id) {
   $('team').value = id;
   baseRevision = null;
   dirty = false;
+  pendingSpeckleConversion = false;
   blocked = false;
   recoveryFailed = false;
   recoveryPending = false;
@@ -566,6 +601,7 @@ async function selectTeam(id) {
         feedback(`${$('workspaceFeedback').textContent}\nA different local backup exists. In Settings choose Restore local backup or Keep saved version before editing. It has not replaced the saved version.`);
       }
     } catch (error) {
+      if (pendingSpeckleConversion) recoveryPending = true;
       reportError(new Error(`The shared workspace loaded, but browser recovery could not be read: ${error.message}. Original recovery data has not been changed.`));
     }
   }
@@ -585,6 +621,7 @@ async function applySession(nextSession) {
   returningToSubject = false;
   $('backToSubject').hidden = true;
   access = { teams: [], facilitator: false };
+  exchangeUI.reset();
   baseRevision = null;
   try { toolbench.setUser(session?.user.id || null); }
   catch (error) { reportError(error); }
@@ -600,6 +637,7 @@ async function applySession(nextSession) {
   if ($('functions').classList.contains('active') && ownDesignTeam() &&
       currentTeam?.id !== ownDesignTeam().id) await selectTeam(ownDesignTeam().id);
   if ($('design').classList.contains('active')) await loadDesign();
+  await exchangeUI.connect();
 }
 
 function mayLeaveDraft() {
@@ -628,6 +666,7 @@ async function init() {
     }
   });
   repository = createWorkspaceRepository(client);
+  exchangeUI.setClient(client);
   focusRepository = createFocusRepository(client);
   focusCanvases.setClient(client);
   if (pendingSession !== undefined) await enqueue(() => applySession(pendingSession));
@@ -658,11 +697,13 @@ $('chooseTeam').addEventListener('click', () => {
     await recoveryTask;
     // Fail closed until the server confirms the new permissions.
     access = { teams: [], facilitator: false };
+    exchangeUI.reset();
     try {
       await repository.chooseTeam(teamId);
       access = await repository.permissions(session.user.id);
       await selectTeam(teamId);
       await loadDesign();
+      await exchangeUI.connect();
       feedback(`Your team is now ${teamId}. Previous memberships were removed; local backups are retained.`);
     } catch (error) {
       membershipError = `${error.message} Try joining again, or return to the team canvas and Load latest to refresh permissions.`;
@@ -852,6 +893,7 @@ $('keepShared').addEventListener('click', () => {
   if (!window.confirm('Continue editing the loaded version instead? Your NEXT edit will replace this account/team browser recovery draft. Legacy local-only drafts are never deleted. Download the old draft first if you need both versions.')) return;
   recoveryPending = false;
   feedback('Using the loaded version. The next edit will update browser recovery; nothing has been saved to the server.');
+  if (pendingSpeckleConversion && canEdit()) persist();
   updateControls();
 });
 $('workspaceUpload').addEventListener('change', event => {

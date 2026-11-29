@@ -1,10 +1,11 @@
 import { isCapture } from './speckle-client.js';
+import { speckleEnabled } from './speckle-implementation.js';
 
-export const isPropertyLoader = node => node?.functionId === 'speckle.read-properties';
-export const isIfcFilter = node => node?.functionId === 'ifc.filter-elements';
-export const isElementCapture = node => node?.functionId === 'ifc.capture-elements' || isIfcFilter(node);
-export const isElementCount = node => node?.functionId === 'elements.count';
-export const isValueDisplay = node => node?.functionId === 'communicate.display-value';
+export const isPropertyLoader = node => speckleEnabled(node, 'speckle.read-properties');
+export const isIfcFilter = node => speckleEnabled(node, 'ifc.filter-elements');
+export const isElementCapture = node => speckleEnabled(node, 'ifc.capture-elements') || isIfcFilter(node);
+export const isElementCount = node => speckleEnabled(node, 'elements.count');
+export const isValueDisplay = node => speckleEnabled(node, 'communicate.display-value');
 export const isElementFunction = node => isPropertyLoader(node) || isElementCapture(node) || isElementCount(node) || isValueDisplay(node);
 
 export function referenceKey(reference) {

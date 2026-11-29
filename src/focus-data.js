@@ -4,6 +4,8 @@ import { WorkspaceConflict } from './workspace-store.js';
 import { validateHandoffs } from './handoff-data.js';
 import { implementationUrl } from './implementation-data.js';
 import { validateAnalysisLink } from './github-analysis-data.js';
+import { validateImplementationMode } from './speckle-implementation.js';
+import { validateRequestDrafts } from './information-requests.js';
 
 export const FOCUS_AREAS = [
   { id: 'architecture', name: 'Architecture' },
@@ -25,8 +27,10 @@ export function validateFocusCanvas(payload, focusArea) {
     throw new Error('Canvas schema or focus area does not match. Your draft is unchanged.');
   }
   for (const key of Object.keys(restoreWorkshop({}))) {
+    if (key === 'requestDrafts' && payload.records[key] === undefined) continue;
     if (!Array.isArray(payload.records[key])) throw new Error(`Invalid canvas collection: ${key}.`);
   }
+  validateRequestDrafts(payload.records);
   for (const node of payload.records.toolbenchNodes) {
     if (!node || typeof node.id !== 'string' || typeof node.title !== 'string' ||
         !Array.isArray(node.inputs) || !Array.isArray(node.outputs)) {
@@ -36,6 +40,7 @@ export function validateFocusCanvas(payload, focusArea) {
     for (const node of payload.records.toolbenchNodes) {
       if (node.implementationUrl !== undefined) implementationUrl(node.implementationUrl);
       if (node.analysisLink !== undefined) validateAnalysisLink(node.analysisLink);
+      validateImplementationMode(node);
     }
     if (node.kind === 'suggestion' &&
         (!node.title.trim() || !SIX_CATEGORIES.includes(node.category) || typeof node.owner !== 'string')) {
@@ -69,6 +74,10 @@ export function createFocusRepository(client) {
     },
     async save(focusId, revision, payload) {
       validateFocusCanvas(payload, focusId);
+      if (payload.records.requestDrafts?.length) {
+        const { error } = await client.from('information_requests').select('id').limit(1);
+        if (error) throw new Error(`Requests were not delivered and the subject was not saved: ${error.message}. Apply the information-exchanges migration first.`);
+      }
       const { data, error } = await client.rpc('save_focus_canvas', {
         p_focus_id: focusId, p_expected_revision: revision, p_payload: payload
       });

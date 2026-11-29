@@ -161,7 +161,7 @@ export function blockWarnings(id, records, sourceIds = null) {
       const execution = elementStatus(node, records);
       if (!execution.current) warnings.add(execution.text);
     }
-    if (node.functionId === 'speckle.capture-model' && !node.capture?.versionId) warnings.add('Capture version not selected');
+    if (isCapture(node) && !node.capture?.versionId) warnings.add('Capture version not selected');
     if (node.sourceId && sourceIds && !sourceIds.has(node.sourceId)) warnings.add('BPMN source missing');
     if (node.kind === 'request') {
       const request = records.requests.find(item => item.id === node.recordId);

@@ -47,6 +47,7 @@ function flow() {
     inputs: [{ id: 'elements:in' }], outputs: [{ id: 'elements:out' }]
   };
   const count = { id: 'count', functionId: 'elements.count', functionVersion: 1, inputs: [{ id: 'count:in' }], outputs: [{ id: 'count:out' }] };
+  for (const node of [capture, elements, count]) node.implementationMode = 'speckle';
   const wires = [
     { id: 'w1', kind: 'data', from: 'model', fromPort: 'model:out', to: 'elements', toPort: 'elements:in' },
     { id: 'w2', kind: 'data', from: 'elements', fromPort: 'elements:out', to: 'count', toPort: 'count:in' }
@@ -66,6 +67,7 @@ function sharedFlow() {
   data.eav.find(row => row.value_string === 'IfcWall').value_string = 'IfcSlab';
   const loader = {
     id: 'loader', functionId: 'speckle.read-properties', functionVersion: 1,
+    implementationMode: 'speckle',
     inputs: [{ id: 'loader:in' }], outputs: [{ id: 'loader:out' }],
     propertyResult: { source: structuredClone(f.capture.capture), inputNodeId: f.capture.id, runId: 'load1', objectCount: data.objects.length }
   };
@@ -81,6 +83,7 @@ function sharedFlow() {
   };
   const slabCount = {
     id: 'slab-count', functionId: 'elements.count', functionVersion: 1,
+    implementationMode: 'speckle',
     inputs: [{ id: 'slab-count:in' }], outputs: [{ id: 'slab-count:out' }]
   };
   f.records.toolbenchNodes.push(slab, slabCount);
@@ -255,6 +258,7 @@ test('unsupported function versions or missing classification coverage cannot va
 function addDisplay(f) {
   const display = {
     id: 'display', kind: 'communicate', functionId: 'communicate.display-value', functionVersion: 1, displayLabel: 'Window count',
+    implementationMode: 'speckle',
     inputs: [{ id: 'display:in' }], outputs: []
   };
   f.records.toolbenchNodes.push(display);

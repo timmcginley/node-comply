@@ -1,8 +1,9 @@
 import { restoreWorkshop, escapeHtml as html } from './workshop-data.js';
 import { sameWorkspace, WorkspaceConflict } from './workspace-store.js';
 import { FOCUS_AREAS, createFocusRepository, focusPayload, readFocusRecovery, focusRecoveryKey } from './focus-data.js';
+import { convertSpeckleSuggestions } from './speckle-implementation.js';
 
-export function mountFocusCanvases({ container, settingsContainer = container, openSettings, getUserId, getAccess, isTransitioning, getActiveTab = () => null, render, reset, onScopeChange, prepareLeaveTeam }) {
+export function mountFocusCanvases({ container, settingsContainer = container, openSettings, getUserId, getAccess, isTransitioning, getActiveTab = () => null, render, reset, onScopeChange, prepareLeaveTeam, onSaved = () => {} }) {
   const backupControls = `<div id="focusBackupControls"><p id="focusSettingsContext">Open a subject diagram to manage its saved version and local backup.</p>
     <div class="tb-small-actions"><button id="focusLoad" class="button">Reload saved version</button>
       <button id="focusDownload" class="button">Download subject diagram</button>
@@ -26,6 +27,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
   let focusId = '', records = restoreWorkshop({}), revision = null, repository = null;
   let lastSubject = FOCUS_AREAS[0].id;
   let dirty = false, busy = false, blocked = false, recoveryPending = false, generation = 0;
+  let pendingSpeckleConversion = false;
   const selectionKey = () => `masterbpmn:focus-selection:${getUserId()}`;
   const subjectKey = () => `masterbpmn:last-subject:${getUserId()}`;
   const name = () => FOCUS_AREAS.find(area => area.id === focusId)?.name || 'Team';
@@ -39,6 +41,11 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     if (error) console.error(text);
   };
   function update() {
+    if (pendingSpeckleConversion && canEdit()) {
+      persist();
+      message('Legacy Speckle steps are suggestions in this draft. Save subject diagram to share; original configuration and histories are retained.');
+      return;
+    }
     $('focusCanvas').value = focusId || lastSubject;
     $('focusCanvas').disabled = busy || isTransitioning();
     $('focusControls').hidden = !focusId;
@@ -62,6 +69,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     }));
   }
   function persist() {
+    pendingSpeckleConversion = false;
     dirty = true;
     try {
       retain();
@@ -80,7 +88,14 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     try { await action(() => generation === started); }
     catch (error) { if (generation === started) message(error.message, true); }
     finally {
-      if (generation === started) { busy = false; update(); }
+      if (generation === started) {
+        busy = false;
+        if (pendingSpeckleConversion && canEdit()) {
+          persist();
+          message('Legacy Speckle steps are suggestions in this draft. Save subject diagram to share; original configuration and histories are retained.');
+        }
+        update();
+      }
     }
   }
   async function load(valid) {
@@ -97,6 +112,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     const saved = await repository.load(focusId);
     if (!valid()) return;
     records = restoreWorkshop(saved?.payload.records || {});
+    pendingSpeckleConversion = convertSpeckleSuggestions(records) > 0;
     revision = saved?.revision || 0;
     dirty = false;
     blocked = false;
@@ -105,9 +121,12 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     message(`${name()}: ${saved ? `saved version ${revision}` : 'no saved version yet'}. ${canAccess() ? 'Changes are shared only after saving.' : 'Set My team in Profile to edit.'}`);
     try {
       const draft = recovery();
-      recoveryPending = !!draft && !sameWorkspace(draft.payload, payload());
+      recoveryPending = !!draft && !sameWorkspace(draft.payload, saved?.payload || payload());
       if (recoveryPending) message('A different local backup exists. In Settings, choose Restore local backup or Keep saved version before editing. You can download the backup there first.');
-    } catch (error) { message(`Diagram loaded, but local backup could not be read: ${error.message}. Backup is unchanged. See Settings.`, true); }
+    } catch (error) {
+      if (pendingSpeckleConversion) recoveryPending = true;
+      message(`Diagram loaded, but local backup could not be read: ${error.message}. Backup is unchanged. See Settings.`, true);
+    }
   }
   async function switchTo(next) {
     if (busy || isTransitioning()) return false;
@@ -123,6 +142,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     dirty = false;
     blocked = false;
     recoveryPending = false;
+    pendingSpeckleConversion = false;
     reset();
     onScopeChange();
     if (getUserId()) {
@@ -158,10 +178,12 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
         const saved = await repository.save(focusId, revision, document);
         if (!valid()) return;
         revision = saved.revision;
+        if (saved.payload) records = restoreWorkshop(saved.payload.records);
         dirty = false;
         message(`Saved ${name()} subject diagram version ${revision}.`);
         try { retain(); }
         catch (error) { message(`Version ${revision} WAS saved, but local backup failed: ${error.message}. Download in Settings.`, true); }
+        onSaved();
       } catch (error) {
         if (valid() && error instanceof WorkspaceConflict) blocked = true;
         throw error;
@@ -193,7 +215,9 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
       if (!draft) throw new Error('No local backup exists for this account and subject.');
       if (!window.confirm(`Replace the displayed ${name()} diagram with its local backup? Review it before saving over online version ${revision}.`)) return;
       records = restoreWorkshop(draft.payload.records);
+      convertSpeckleSuggestions(records);
       recoveryPending = false;
+      if (pendingSpeckleConversion && canEdit()) persist();
       blocked = false;
       reset();
       persist();
@@ -211,6 +235,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
   return {
     get active() { return !!focusId; },
     get title() { return name(); },
+    get id() { return focusId; },
     get records() { return records; },
     canEdit, persist, mayLeave, update,
     setClient(client) { repository = createFocusRepository(client); },
@@ -220,6 +245,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
       records = restoreWorkshop({});
       revision = null;
       dirty = false;
+      pendingSpeckleConversion = false;
       blocked = false;
       recoveryPending = false;
       try {
@@ -240,6 +266,10 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
       else update();
     },
     showTeam() { return switchTo(''); },
+    showSubject(id) {
+      if (!FOCUS_AREAS.some(area => area.id === id)) throw new Error('Unknown subject diagram.');
+      return switchTo(id);
+    },
     showSubjects() { return switchTo(lastSubject); }
   };
 }

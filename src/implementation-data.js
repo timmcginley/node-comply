@@ -15,3 +15,7 @@ export function implementationUrl(value) {
 export function isFunctionBlock(node) {
   return !!node && (['suggestion', 'activity', 'provider'].includes(node.kind) || !!node.functionId);
 }
+
+export function blockDisplayTitle(node) {
+  return node.title.replace(/^(Capture|Connect|Calculate|Check|Compare|Communicate)\s*:\s*/i, '') || node.title;
+}

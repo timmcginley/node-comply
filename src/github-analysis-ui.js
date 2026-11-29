@@ -64,6 +64,7 @@ export function createAnalysisBrowser({ openJsonResult }) {
         if (controller) requests.delete(controller);
         state.busy = false;
         paint();
+        if (generation === epoch) options.onResultsChange?.();
       }
     }
     host.addEventListener('click', event => {
@@ -93,6 +94,12 @@ export function createAnalysisBrowser({ openJsonResult }) {
   }
   return {
     mount,
+    availableResults(node) {
+      const discovery = node.analysisLink && cache.get(node.analysisLink.repositoryUrl);
+      const analysis = discovery?.analyses.find(item => item.path === node.analysisLink.path);
+      return analysis?.results.map(result => ({ key: `github:${result.path}`,
+        result: discoveredResultMetadata(node, discovery, result, node.owner) })) || [];
+    },
     unmount() { current = null; },
     clear() {
       ++generation; current = null; cache.clear();

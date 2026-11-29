@@ -1,5 +1,5 @@
 import { escapeHtml as html } from './workshop-data.js';
-import { createSpeckleClient, projectIdFromUrl, captureReference, setCaptureReference } from './speckle-client.js';
+import { createSpeckleClient, projectIdFromUrl, captureReference, setCaptureReference, isCapture } from './speckle-client.js';
 
 export function mountSpeckle({ container, getUserId, canEdit, getRecords, persist, prepareLeave, feedback, onConnectionChange = () => {} }) {
   const callbackLocation = {
@@ -12,6 +12,7 @@ export function mountSpeckle({ container, getUserId, canEdit, getRecords, persis
     <button id="speckleDisconnect" class="button" hidden>Disconnect Speckle</button></div>`;
   const $ = id => container.querySelector(`#${id}`);
   let client = null, config = null, busy = false, generation = 0, drafts = new Map(), active = null, setupError = '';
+  let initializing = null;
 
   function connectionChanged() {
     ++generation;
@@ -25,14 +26,15 @@ export function mountSpeckle({ container, getUserId, canEdit, getRecords, persis
     $('speckleStatus').textContent = busy ? 'Connecting Speckle...' : setupError || (connected ?
       'Speckle connected (this tab)' : 'Speckle not connected');
     $('speckleConnect').hidden = !!connected;
-    $('speckleConnect').disabled = busy || !client || !getUserId();
+    $('speckleConnect').disabled = busy || !getUserId();
     $('speckleDisconnect').hidden = !connected;
   }
   $('speckleConnect').addEventListener('click', async () => {
-    if (!client || busy) return;
+    if (busy) return;
     busy = true;
     renderConnection();
     try {
+      if (!client) await init();
       if (!await prepareLeave()) return;
       await client.connect();
     } catch (error) { feedback(error.message); }
@@ -56,7 +58,7 @@ export function mountSpeckle({ container, getUserId, canEdit, getRecords, persis
     active = { inspector, node };
     const draft = state(node), saved = node.capture;
     const editable = canEdit();
-    const readable = !!client?.connected() && editable && !draft.busy;
+    const readable = !!client?.connected() && editable && !draft.busy && node.functionVersion === 1 && isCapture(node);
     inspector.innerHTML = `<h3>Capture: Speckle model</h3>
       <p>Choose one model and pin an exact version. Only references are captured here; model objects are not downloaded or analysed.</p>
       ${saved ? `<div class="tb-capture-saved"><strong>Applied reference</strong><p>${html(saved.projectName)} / ${html(saved.modelName)}</p>
@@ -77,7 +79,7 @@ export function mountSpeckle({ container, getUserId, canEdit, getRecords, persis
       <button class="button" data-tb-remove-node ${!editable || draft.busy ? 'disabled' : ''}>Remove Capture block</button>`;
 
     const valid = () => generation === startedGeneration && drafts.get(node.id) === draft &&
-      getRecords().toolbenchNodes.includes(node) && canEdit();
+      getRecords().toolbenchNodes.includes(node) && canEdit() && isCapture(node);
     const startedGeneration = generation;
     async function action(callback) {
       if (!readable || !valid()) return;
@@ -171,16 +173,10 @@ export function mountSpeckle({ container, getUserId, canEdit, getRecords, persis
       } catch (error) { feedback(error.message); }
     });
   }
-  return {
-    renderCapture,
-    readProperties(reference, onProgress) {
-      if (!client) throw new Error('Connect Speckle before reading model properties.');
-      return client.readProperties(reference, onProgress);
-    },
-    clearInspector() { active = null; },
-    reset() { ++generation; drafts.clear(); active = null; },
-    setUser(id) { if (client) client.setUser(id); renderConnection(); },
-    async init() {
+  async function init() {
+    if (client) return false;
+    if (initializing) return initializing;
+    initializing = (async () => {
       setupError = '';
       renderConnection();
       try {
@@ -199,6 +195,20 @@ export function mountSpeckle({ container, getUserId, canEdit, getRecords, persis
         renderConnection();
         throw error;
       }
-    }
+    })();
+    try { return await initializing; }
+    finally { initializing = null; }
+  }
+  return {
+    callbackPending: callbackLocation.pathname === '/speckle/callback',
+    init,
+    renderCapture,
+    readProperties(reference, onProgress) {
+      if (!client) throw new Error('Connect Speckle before reading model properties.');
+      return client.readProperties(reference, onProgress);
+    },
+    clearInspector() { active = null; },
+    reset() { ++generation; drafts.clear(); active = null; },
+    setUser(id) { if (client) client.setUser(id); renderConnection(); }
   };
 }

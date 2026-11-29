@@ -1,6 +1,7 @@
 import { saveWireHandoff, wireError } from './toolbench-data.js';
 import { isCapture } from './speckle-client.js';
 import { isPropertyLoader, isElementCapture, isElementCount, elementStatus } from './element-data.js';
+import { hasSpeckleImplementation, convertSpeckleSuggestions } from './speckle-implementation.js';
 
 const linkedCollections = { claim: 'claims', request: 'requests', provider: 'offers', assumption: 'assumptions' };
 const links = { claimId: 'claims', requestId: 'requests', selectedOfferId: 'offers' };
@@ -55,9 +56,14 @@ export function canvasShortcut(event) {
 
 export function copyPatch(records, nodeIds) {
   const ids = new Set(nodeIds);
-  const nodes = structuredClone(records.toolbenchNodes.filter(node => ids.has(node.id)));
-  if (!nodes.length) throw new Error('Select at least one block to copy. Shift-click adds blocks to the selection.');
-  for (const node of nodes) for (const key of resultFields) delete node[key];
+  const copied = { toolbenchNodes: structuredClone(records.toolbenchNodes.filter(node => ids.has(node.id))) };
+  if (!copied.toolbenchNodes.length) throw new Error('Select at least one block to copy. Shift-click adds blocks to the selection.');
+  for (const node of copied.toolbenchNodes) {
+    for (const key of resultFields) delete node[key];
+    if (hasSpeckleImplementation(node)) node.implementationMode = 'planning';
+  }
+  convertSpeckleSuggestions(copied);
+  const nodes = copied.toolbenchNodes;
   const wires = structuredClone(records.toolbenchWires.filter(wire => ids.has(wire.from) && ids.has(wire.to)));
   for (const wire of wires) delete wire.exchanges;
   const planning = Object.fromEntries(Object.values(linkedCollections).map(key => [key, []]));
@@ -77,7 +83,10 @@ export function copyPatch(records, nodeIds) {
 
 export function pastePatch(patch, records, { x, y, teamId, keepSourceLinks = false, makeId = () => crypto.randomUUID() }) {
   if (!patch?.nodes?.length) throw new Error('Copy some canvas blocks before pasting.');
-  const nodes = structuredClone(patch.nodes), wires = structuredClone(patch.wires);
+  const copied = { toolbenchNodes: structuredClone(patch.nodes) };
+  for (const node of copied.toolbenchNodes) if (hasSpeckleImplementation(node)) node.implementationMode = 'planning';
+  convertSpeckleSuggestions(copied);
+  const nodes = copied.toolbenchNodes, wires = structuredClone(patch.wires);
   const nodeIds = new Map(nodes.map(node => [node.id, makeId()]));
   const portIds = new Map();
   const recordIds = Object.fromEntries(Object.keys(patch.planning).map(collection => [

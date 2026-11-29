@@ -3,7 +3,7 @@ import { isCapture } from './speckle-client.js';
 import {
   isPropertyLoader, isIfcFilter, isElementCapture, isElementCount, isValueDisplay, inputNode, referenceKey, filterKey, classificationPaths,
   currentPropertyLoad, elementInput,
-  captureElements, countElements, elementStatus
+  captureElements, countElements, elementStatus, isElementFunction
 } from './element-data.js';
 
 export function mountElementFlow({ getRecords, canEdit, readProperties, persist, feedback, selectNode }) {
@@ -33,7 +33,7 @@ export function mountElementFlow({ getRecords, canEdit, readProperties, persist,
     </form>`;
   }
   function saveElements(node, form, data) {
-    if (!canEdit() || !getRecords().toolbenchNodes.includes(node) || node.functionVersion !== 1) throw new Error('This block is no longer editable or supported.');
+    if (!canEdit() || !isElementCapture(node) || !getRecords().toolbenchNodes.includes(node) || node.functionVersion !== 1) throw new Error('This block is no longer editable or its Speckle implementation is disabled.');
     const ifcClass = form.elements.ifcClass.value.trim(), classificationPath = form.elements.classificationPath.value;
     const result = captureElements(data, ifcClass, classificationPath);
     const source = elementInput(node, getRecords()).reference;
@@ -157,7 +157,7 @@ export function mountElementFlow({ getRecords, canEdit, readProperties, persist,
       <button class="button" data-tb-remove-node ${!editable || draft.busy ? 'disabled' : ''}>Remove ${loader ? 'property loader' : 'IFC Capture'} block</button>`;
     const startedGeneration = generation;
     const valid = () => generation === startedGeneration && drafts.get(node.id) === draft &&
-      getRecords().toolbenchNodes.includes(node) && canEdit() && sourceKey(node) === key;
+      getRecords().toolbenchNodes.includes(node) && canEdit() && isElementFunction(node) && sourceKey(node) === key;
     const readDetails = {
       nodeId: node.id, editable, hasPinnedInput: !!key,
       functionVersion: node.functionVersion, sourceError: sourceError || null
@@ -166,7 +166,7 @@ export function mountElementFlow({ getRecords, canEdit, readProperties, persist,
       console.warn('[node-comply Speckle] property read unavailable', readDetails);
     }
     inspector.querySelector('#elementRead').addEventListener('click', async () => {
-      if (!editable || draft.busy || !key || node.functionVersion !== 1) {
+      if (!canEdit() || !isElementFunction(node) || !editable || draft.busy || !key || node.functionVersion !== 1) {
         console.warn('[node-comply Speckle] property read ignored', { ...readDetails, busy: draft.busy });
         return;
       }

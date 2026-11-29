@@ -41,6 +41,21 @@ Subject edits use **Save subject diagram**. Opening Function directly defaults
 to your own team.
 Creating a function creates a planning block, not a Python file.
 
+The former Speckle pipeline blocks are now suggestions, not automatically
+executable functions. Their names, sockets, connections, notes, code links and
+histories are preserved. Save the converted team or subject draft explicitly
+to share this change; viewing another team's diagram does not modify it.
+Resolve any different local backup in Settings first. Copies/pastes return
+these blocks to planning.
+
+Use local IFC/Python for native IFC and IfcOpenShell. If a property-counting
+experiment specifically needs Speckle, open **Implementation** and choose
+**Speckle properties** on each connected step before reading. This restores
+the original controls as an optional implementation, not proof of a working
+analysis. Speckle records are not native IFC entities. Switching approach
+clears browser runtime drafts but retains saved configuration and historical
+results; enabling an option never automatically reads or calculates.
+
 In **Profile**, confirm your team's public repository or enter its URL and click
 **Update team repository**. The setting is shared with your teammates, not
 personal; **Refresh repository settings** reads their latest changes.
@@ -236,6 +251,43 @@ Responses belong on the shared subject canvas so the receiver does not need
 permission to edit the provider's team workspace. They are workshop declarations,
 not authenticated approvals.
 
+#### Request another team's analysis
+
+A wire describes a dependency; a request identifies one particular exchange.
+On a shared subject data connection, click **Send request**, choose a ready
+shared JSON result with a full commit-pinned public GitHub file link, and describe
+what the receiving function should return. Select the requested building and
+registered IFC revision, plus an optional baseline (for example existing
+**308X** compared with **2606**). IFC links identify context; the actual input
+remains JSON. The facilitator must first register real revisions in
+**Settings -> Buildings and models**.
+
+Sending stages a local draft. **Save subject diagram** delivers it; leaving it
+unsaved does not notify anyone. The saved request keeps its identified input and
+model references when you later choose another JSON run. Canvas JSON dropdowns
+are for preview only, not delivery selection.
+
+The receiving team opens **Information requests -> Received**, or clicks the
+in-app notice. Inspect the exact input/function/connection. Reading does not
+accept the work. Use **Save response** to record **In progress**, explain a
+**Blocked** request, or return an existing saved ready shared JSON result.
+Confirm suitability for the requested buildings/revisions or explain differences.
+Run the analysis locally first: the app does not execute Python. New outputs
+must be saved in a team or subject diagram before they can be returned.
+
+Senders use **Sent** to see replies or cancel their request. Receiving-team
+members and facilitators manage responses; senders/facilitators manage
+cancellation. Returned/cancelled requests are closed, and history is retained.
+Read markers belong to each person. Notices are in-app only and refresh every
+30 seconds.
+
+This is ISO-informed information exchange terminology, not a prescribed ISO
+19650 approval/publication process. **Result returned** does not certify a
+result or make it Published. The request inbox needs the additive
+[information-exchanges migration](supabase/migrations/20261129_information_exchanges.sql).
+Diagram exports include undelivered drafts, not the delivered inbox/history or
+building registry; those are separate database records.
+
 ### 12.3 Use the result in the receiving team's functions
 
 The receiving team tries the result as an input to its own analysis tool.
@@ -308,9 +360,9 @@ student tasks. Proposed automation below is not currently available.
   opens the whole team canvas; it does not synchronise blocks or results.
 - Agree stable output identifiers and model identity before automating discovery.
 - Use explicit result links and receiver declarations on subject connections.
-  Later, discover the latest
-  selected shared result for the agreed model version, while retaining exact
-  run/output references for review and use.
+  Use the information-request inbox for identified building/revision exchanges,
+  retaining exact run/output references. Discovered GitHub runs require explicit
+  sharing; they are not automatically accepted or sent.
 - New test runs must not update consumers. New shared results are updates to
   consider, not automatic replacements for inputs already used.
 - Do not add a generic execution engine, duplicate matching, scoring or formal
@@ -384,8 +436,11 @@ A4/
 
 ### IFC inputs and datasets
 
-Keep the existing Speckle route. Do not require every function to receive a model
-or force all downstream functions to use extracted JSON.
+Prefer native IFC/IfcOpenShell for analyses that need the original model.
+The retained Speckle-property route is experimental and requires explicit
+implementation opt-in; it does not provide native IFC entities. Do not require
+every function to receive a model or force downstream functions to use
+extracted JSON.
 
 Within one execution, a shared loader can pass real IfcOpenShell entities to
 functions. Across independent executions, reopen the same identified IFC and

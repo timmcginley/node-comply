@@ -31,7 +31,8 @@ test('suggestions accept all six categories, no assignment or any registry team,
       assert.deepEqual(details, { title: 'Proposed tool', category, owner });
       assert.equal(details.functionId, undefined);
       const proposed = { ...makeBlock('proposal', 'suggestion', details.title), ...details };
-      const count = { ...makeBlock('count', 'calculate', 'Count'), functionId: 'elements.count' };
+      const count = { ...makeBlock('count', 'calculate', 'Count'), functionId: 'elements.count',
+        implementationMode: 'speckle', functionVersion: 1 };
       assert.match(wireError({
         id: 'wire', kind: 'data', from: 'proposal', fromPort: 'proposal:out', to: 'count', toPort: 'count:in'
       }, { toolbenchNodes: [proposed, count], toolbenchWires: [] }), /IFC elements Capture/);

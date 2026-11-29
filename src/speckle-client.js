@@ -1,10 +1,11 @@
 import { objectPropertyTables } from './speckle-object-properties.js';
+import { speckleEnabled } from './speckle-implementation.js';
 
 const authKey = 'masterbpmn:speckle:auth';
 const pendingKey = 'masterbpmn:speckle:pending';
 const callbackPath = '/speckle/callback';
 
-export const isCapture = node => node?.functionId === 'speckle.capture-model';
+export const isCapture = node => speckleEnabled(node, 'speckle.capture-model');
 
 export function projectIdFromUrl(value, serverUrl = 'https://app.speckle.systems') {
   let url;
@@ -31,7 +32,7 @@ export function captureReference(project, model, version, serverUrl = 'https://a
 }
 
 export function setCaptureReference(node, reference) {
-  if (!isCapture(node) || node.outputs.length !== 1) throw new Error('Invalid Capture block.');
+  if (!isCapture(node) || node.functionVersion !== 1 || node.outputs.length !== 1) throw new Error('Choose a supported, explicitly enabled Speckle model implementation.');
   node.capture = reference;
   // Keep the socket ID stable: changing the selected version must not delete wires.
   node.outputs[0].label = `${reference.modelName} @ ${reference.versionId}`;

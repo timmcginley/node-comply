@@ -16,6 +16,7 @@
 .repository-settings p, .tb-analysis-browser p { overflow-wrap: anywhere; }
 .tb-analysis-browser select { width: 100%; min-width: 0; }
 .tb-analysis-browser .error { color: #963b19; }
+.tb-speckle-implementation { border: 1px solid var(--line); padding: 12px; margin: 12px 0; }
 #jsonPreviewDialog { width: min(1050px, 96vw); max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-sizing: border-box; }
 #jsonPreviewDialog::backdrop { background: #18324a80; }
 #jsonPreviewDialog p { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -59,3 +60,16 @@
   .workspace-bar { padding: 10px 12px; }
   #focusCanvases label { flex-wrap: wrap; min-width: 0; }
 }
+.request-notice { max-width: 420px; white-space: normal; }
+#requestBadge { background: #dce8f4; border-radius: 12px; padding: 2px 7px; color: #234866; }
+.request-layout { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr); gap: 20px; }
+.request-card { display: block; width: 100%; text-align: left; border: 1px solid #c4d1dc; border-radius: 5px; padding: 12px; margin: 0 0 10px; background: #fafafa; color: var(--ink); overflow-wrap: anywhere; }
+.request-card span { display: block; margin-top: 5px; }
+#requestDetail { min-width: 0; overflow-wrap: anywhere; }
+#requestDetail form label, #requestComposer form label, #buildingSettings form label { display: block; margin: 12px 0; }
+#requestDetail input:not([type="checkbox"]), #requestDetail select, #requestDetail textarea,
+#requestComposer input:not([type="checkbox"]), #requestComposer select, #requestComposer textarea,
+#buildingSettings input, #buildingSettings select { width: 100%; min-width: 0; box-sizing: border-box; }
+#requestComposer { width: min(600px, calc(100vw - 36px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
+#requestComposer fieldset, #requestDetail fieldset, #buildingSettings fieldset { min-width: 0; }
+@media (max-width: 700px) { .request-layout { grid-template-columns: minmax(0, 1fr); } }

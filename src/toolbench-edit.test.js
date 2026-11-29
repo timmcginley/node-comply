@@ -129,9 +129,10 @@ test('invalid internal connections fail atomically without partially pasting nod
   const source = planning();
   source.toolbenchNodes[1].functionId = 'elements.count';
   const patch = copyPatch(source, ['info', 'capture']);
+  patch.wires[0].toPort = 'missing-socket';
   const target = restoreWorkshop({ claims: [{ id: 'existing' }] });
   const before = structuredClone(target);
-  assert.throws(() => pastePatch(patch, target, { x: 30, y: 30, teamId: 'ARC-01', makeId: ids() }), /Cannot paste.*IFC elements Capture/);
+  assert.throws(() => pastePatch(patch, target, { x: 30, y: 30, teamId: 'ARC-01', makeId: ids() }), /Cannot paste.*socket is missing/);
   assert.deepEqual(target, before);
 });
 
@@ -141,6 +142,7 @@ test('block summaries show applied settings, Information zero and only current c
   const filter = { ...makeBlock('filter', 'capture', 'Filter'), functionId: 'ifc.capture-elements', functionVersion: 1,
     ifcClass: 'IfcWindow', classificationPath: 'Attributes.type' };
   const count = { ...makeBlock('count', 'calculate', 'Count'), functionId: 'elements.count', functionVersion: 1 };
+  for (const node of [model, filter, count]) node.implementationMode = 'speckle';
   const records = restoreWorkshop({ toolbenchNodes: [model, filter, count], toolbenchWires: [
     { id: 'w1', kind: 'data', from: 'model', fromPort: 'model:out', to: 'filter', toPort: 'filter:in' },
     { id: 'w2', kind: 'data', from: 'filter', fromPort: 'filter:out', to: 'count', toPort: 'count:in' }

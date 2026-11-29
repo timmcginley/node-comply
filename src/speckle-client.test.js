@@ -193,6 +193,7 @@ test('Capture stores a pinned model reference without tokens and preserves socke
   const reference = captureReference({ id: 'project1', name: 'Building' }, { id: 'model1', name: 'Architecture' },
     { id: 'v1', createdAt: '2026-11-01T12:00:00Z', message: 'Published' });
   const node = { id: 'capture1', functionId: 'speckle.capture-model', category: 'Capture',
+    implementationMode: 'speckle', functionVersion: 1,
     inputs: [], outputs: [{ id: 'stable-output', label: '' }] };
   setCaptureReference(node, reference);
   setCaptureReference(node, { ...reference, versionId: 'v2' });

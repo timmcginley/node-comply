@@ -5,7 +5,7 @@ import { focusPayload } from './focus-data.js';
 import { restoreWorkshop } from './workshop-data.js';
 
 function fixture(t, separateSettings = false) {
-  const state = { user: 'user', tab: 'design', leaveTeam: true, confirm: true, transitioning: false, loads: [], settingsOpened: 0 };
+  const state = { user: 'user', teams: ['ARC-01'], tab: 'design', leaveTeam: true, confirm: true, transitioning: false, loads: [], settingsOpened: 0 };
   const storage = () => {
     const data = new Map();
     return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
@@ -29,7 +29,7 @@ function fixture(t, separateSettings = false) {
   } };
   const canvas = mountFocusCanvases({
     container, settingsContainer: separateSettings ? { innerHTML: '', querySelector: selector => container.querySelector(selector) } : container,
-    getUserId: () => state.user, getAccess: () => ({ teams: ['ARC-01'] }),
+    getUserId: () => state.user, getAccess: () => ({ teams: state.teams }),
     isTransitioning: () => state.transitioning, getActiveTab: () => state.tab,
     openSettings: () => { ++state.settingsOpened; },
     render() {}, reset() {}, onScopeChange() {}, prepareLeaveTeam: () => state.leaveTeam
@@ -60,6 +60,37 @@ test('subject selector excludes the team canvas and remembers the subject across
   assert.equal(await canvas.showSubjects(), true);
   assert.equal(element('focusCanvas').value, 'materials');
   assert.deepEqual(state.loads, ['architecture', 'materials', 'materials']);
+});
+
+test('legacy subject blocks become unsaved suggestions only when access is available, without rewriting shared data or conflicting backups', async t => {
+  const { canvas, state, element } = fixture(t);
+  const legacy = focusPayload('architecture', { toolbenchNodes: [{
+    id: 'model', kind: 'capture', title: 'Student model', owner: 'ARC-01',
+    functionId: 'speckle.capture-model', functionVersion: 1, inputs: [], outputs: [{ id: 'out', label: 'Model' }]
+  }] });
+  const original = structuredClone(legacy);
+  canvas.setClient({ from: () => ({ select() { return this; }, eq() { return this; },
+    maybeSingle: async () => ({ data: { revision: 1, payload: legacy }, error: null }) }) });
+  state.teams = [];
+  await canvas.showSubjects();
+  assert.equal(canvas.records.toolbenchNodes[0].kind, 'suggestion');
+  assert.equal(element('focusSave').disabled, true);
+  assert.deepEqual(legacy, original);
+  state.teams = ['ARC-01'];
+  canvas.update();
+  assert.equal(element('focusSave').disabled, false);
+  const backupKey = 'masterbpmn:focus:architecture:recovery:user';
+  assert.equal(JSON.parse(localStorage.getItem(backupKey)).payload.records.toolbenchNodes[0].implementationMode, 'planning');
+
+  const different = structuredClone(legacy);
+  different.records.toolbenchNodes[0].note = 'Unsaved student notes';
+  const stored = JSON.stringify({ payload: different, baseRevision: 1 });
+  localStorage.setItem(backupKey, stored);
+  await canvas.showTeam();
+  await canvas.showSubjects();
+  assert.equal(localStorage.getItem(backupKey), stored);
+  assert.equal(element('focusSave').disabled, true);
+  assert.equal(element('focusKeep').hidden, false);
 });
 
 test('subject controls keep saving contextual and move routine backup actions to Settings', t => {

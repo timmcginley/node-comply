@@ -117,6 +117,49 @@ and 8 MiB response/listing limits. Incomplete trees, more than 200 analyses or
 2,000 results per analysis fail explicitly rather than omit records. The browser
 allows 20 seconds for the app request. GitHub rate/access errors stay visible.
 
+### Building registry and information requests
+
+Run [the information-exchanges migration](migrations/20261129_information_exchanges.sql)
+**once**, after the original workspace and focus-canvas migrations. Do not
+rerun those originals or reset hosted data. This migration is not yet applied
+to hosting as part of the current implementation.
+
+It seeds building codes 2508, 2601, 2602, 2606, 2608, 2609 and **308X** (existing).
+Facilitators maintain names and add actual append-only IFC revisions through
+**Settings -> Buildings and models**. Stable HTTPS links exclude credentials,
+queries and fragments and have a 4,000-character limit; no revisions/URLs are seeded.
+
+The migration wraps `save_focus_canvas`: staged requests are validated and
+delivered in the same transaction as the normal conflict-checked subject save.
+Successful saved payloads contain an empty `requestDrafts` array. Failures roll
+back diagram/history/request writes together. The renamed base save RPC is
+revoked from clients, so it cannot bypass request validation. Old payloads may
+omit the optional array; the app rejects request drafts in team-workspace saves.
+The app
+refuses to save pending requests when the migration is missing.
+
+Authenticated users read the registry. Request/event visibility is limited to
+sender/receiver teams and facilitators; read markers are private to `auth.uid()`.
+No anonymous access or direct client writes are granted. Requests preserve
+identified JSON inputs and resolved model/function references. Responses use
+expected revisions and append server-authored events. Receivers/facilitators
+progress/return; senders/facilitators cancel. Returned/cancelled requests are
+terminal. Returning requires an exact existing saved ready shared JSON result
+and an explicit model-suitability declaration, not automated certification.
+
+Before deploying, also apply the separate pending Profile repository migration
+if it is not already present. Smoke-test facilitator revision creation, sender
+staging (no delivery before Save), receiver notices/read privacy/progress/return,
+sender cancellation, stale revision failures and signed-out access. Do not
+change memberships or apply team-removal migrations implicitly.
+
+Limits fail explicitly rather than show partial data: 100 drafts per subject
+save, 500 requests per inbox view, 500 events per request and 1,000 model
+revisions. Exact counts detect API row truncation. Polling is in-app only.
+Delivered requests/events/registry/read markers are separate tables and are not
+included in diagram exports; export/back up those tables separately if needed.
+No hosted execution, email/push or BoxBuild adapter is included.
+
 ## 2. Configure email authentication
 
 In **Authentication** settings:
@@ -254,7 +297,9 @@ Speckle consent. Unknown API endpoints return JSON `404`, not the app shell.
 ### Release order and smoke checks
 
 1. Confirm backups and take JSON downloads of important team and course work.
-   The latest migration is user-confirmed applied; **do not rerun it** as a reset.
+   The original workspace/focus migrations are user-confirmed applied;
+   **do not rerun them** as a reset. Apply pending additive repository/exchange
+   migrations once, following the sections above.
 2. Confirm Supabase Site URL is `https://tools.boxbuild.dk`, allowed development/
    Render URLs are deliberate, public signup stays disabled, and a dummy account
    can receive and verify its email code.

@@ -2,6 +2,7 @@ import { restoreWorkshop } from './workshop-data.js';
 import { validateHandoffs } from './handoff-data.js';
 import { implementationUrl } from './implementation-data.js';
 import { githubRepositoryUrl, validateAnalysisLink } from './github-analysis-data.js';
+import { validateImplementationMode } from './speckle-implementation.js';
 
 export function workspacePayload(teamId, records, diagrams) {
   return validateWorkspace({
@@ -15,10 +16,13 @@ export function validateWorkspace(payload, teamId) {
     throw new Error('Workspace schema or team does not match. No local work has been replaced.');
   }
   for (const key of Object.keys(restoreWorkshop({}))) {
+    if (key === 'requestDrafts' && payload.records[key] === undefined) continue;
     if (!Array.isArray(payload.records[key])) throw new Error(`Invalid workspace collection: ${key}.`);
   }
+  if (payload.records.requestDrafts?.length) throw new Error('Information requests can only be staged on shared subject diagrams.');
   validateHandoffs(payload.records);
   for (const node of payload.records.toolbenchNodes) {
+    validateImplementationMode(node);
     if (node.implementationUrl !== undefined) implementationUrl(node.implementationUrl);
     if (node.analysisLink !== undefined) validateAnalysisLink(node.analysisLink);
   }

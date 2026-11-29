@@ -2,6 +2,95 @@
 
 Last updated: 29 November 2026.
 
+## Compact cards and identified information requests (29 November)
+
+- Canvas function titles sit above team/category capsules. Leading six-C title
+  prefixes are removed only for function display, not stored names/context
+  blocks. Descriptions stay in Function. Implementation is Suggestion, linked
+  A4 GitHub or one of the six retained Speckle adapters; GitHub still runs locally.
+  JSON dropdowns preview shared/discovered runs without changing deliveries.
+- Settings contains a facilitator-managed building/IFC registry. Canonical codes
+  are 2508, 2601, 2602, 2606, 2608, 2609 and existing **308X**, consistent with
+  the separately read BoxBuild building registry. Actual revision labels and
+  stable credential-free HTTPS links must be added; revisions are append-only.
+  BoxBuild execution/implementation is explicitly deferred.
+- Requests originate on shared subject data wires only. A draft identifies
+  sending/receiving teams, wire/function/input socket, an exact ready shared
+  commit-pinned GitHub JSON input, instructions, primary building/revision and
+  optional baseline (which may use another building). IFC links are context,
+  not an extension of JSON-only input. Sending stages; normal subject Save
+  delivers atomically. Failed/conflicting saves keep drafts and deliver nothing.
+- `requestDrafts` is optional in older payloads and normalized on restore.
+  Team-workspace saves reject drafts in the app. Pending requests cannot fall
+  through to an older hosted save RPC: a missing exchange table fails before
+  saving. Successful server payloads clear delivered drafts.
+- Information requests has Received/Sent, awaiting-response badge and clickable
+  notices opening the exact request. Polling every 30 seconds pauses for active
+  composers/dirty responses. Account/membership resets clear state and timers.
+  Reading is private per-user and not team acceptance. Busy notices/cards are
+  disabled; stale cached history is explicitly labelled.
+- Receivers/facilitators save In progress, Blocked with reason or Result returned
+  using an existing saved ready shared JSON result and a manual model-suitability
+  declaration. Senders/facilitators cancel. Save response is separate from
+  diagram saves. Returned/cancelled requests are terminal. Input/model/function
+  references and append-only response events remain independent of later
+  diagram selections; SQL enforces roles, authenticated authors and revisions.
+- The additive
+  [information-exchanges migration](supabase/migrations/20261129_information_exchanges.sql)
+  wraps the existing subject-save RPC and revokes client access to its renamed
+  base. Delivered requests, registry, events and private reads are separate
+  tables; diagram/combined exports retain drafts, not those tables. Exact counts
+  detect API truncation; limits are 100 drafts/save, 500 requests/view,
+  500 events/request and 1,000 model revisions. ISO terminology is informative,
+  not a claim of prescribed ISO workflow, approval or Published status.
+- Validation: 76 focused tests and production build passed, including actual
+  PostgreSQL permission/atomicity/conflict/idempotence checks. Final isolated
+  Edge + Express/Vite/PGlite fixture passed compact controls, discovered JSON
+  previews, zero default Speckle calls, no delivery before Save, 308X -> 2606,
+  cleared saved drafts, zero-pixel socket endpoint error, exact notices,
+  per-user reads without acceptance, receiver progress/return, sender
+  cancellation, facilitator revision creation, preserved v1 references after
+  adding v2, member read-only registry, foreign read-only implementation with
+  JSON preview, 390px layout and sign-out clearing. No real credentials or
+  hosted data were used; the existing production chunk warning remains.
+- Hosting still needs the pending Profile repository and exchange migrations
+  plus deployment. No hosted SQL, deployment, membership changes, commit or
+  push performed. No email/push or automatic execution.
+
+## Suggestions and optional Speckle implementation (29 November)
+
+- The whole former pipeline is planning by default: model reference, property
+  read, combined IFC capture, IFC filter, count and display. Legacy function
+  IDs/version/configuration remain as implementation metadata; converted nodes
+  use suggestion kind, six-C category and planning mode.
+- Conversion replaces working node objects without mutating saved source
+  objects. Names, sockets, wires, notes, links, deliveries and exchange
+  snapshots survive. Authorized editors save a conversion draft normally;
+  read-only views never acquire a conversion recovery draft.
+- Automatic draft retention waits for permissions and recovery decisions.
+  Different/unreadable backups remain unchanged until explicitly resolved.
+  Copy/paste preserves configuration but resets Speckle opt-in.
+- Implementation offers local IFC/Python planning or retained experimental
+  Speckle-property controls. Speckle property records are not native IFC or
+  IfcOpenShell entities. Each connected step opts in separately; changing
+  approach clears runtime drafts and ignores late reads, retaining historical
+  configuration/results. Enabling controls does not read or calculate.
+- Speckle initialization is lazy, except for its captured OAuth callback.
+  The generic suggestion inspector and A4 linking remain available with either
+  implementation; saved opt-in choices survive reload.
+- Validation: 98 targeted model/runtime/storage/subject/copy/handoff/discovery
+  tests and build passed. The integrated browser connection timed out, so an
+  isolated headless Edge instance and local HTTP/Vite fixture checked the real
+  application instead. Checks covered zero planning configuration/data
+  requests, name editing, explicit save/reload, six-node/five-wire/history
+  preservation, individually enabled controls, a mocked two-window count,
+  disabled-step/late-read isolation, subject conversion/save, read-only foreign
+  function inspection without backups, 390px layout, mocked lazy OAuth
+  callback/code stripping and sign-out auth/selection reset. No real Speckle
+  credentials or hosted writes were used; live OAuth acceptance is unverified.
+- Completed locally, not deployed. No additional SQL migration is needed here;
+  the previous Profile repository migration remains unapplied to hosting.
+
 ## Profile repositories and A4 analysis linking (29 November)
 
 - Moved Open repository into Profile and added a shared team repository setting.
