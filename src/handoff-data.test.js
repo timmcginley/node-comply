@@ -142,11 +142,13 @@ test('receiver inspector shows pinned history after the source changes, escapes 
   assert.match(nodeHtml, /fieldset disabled/);
   assert.doesNotMatch(nodeHtml, /<script>/);
   assert.match(nodeHtml, /&lt;script&gt;/);
+  assert.match(nodeHtml, /data-tb-preview-result="result-1"/);
   const rendered = exchangeDetails(wire, records, { canEdit: false, teams: [], ownTeam: '' });
   assert.match(rendered, /value="result-2" selected/);
   assert.match(rendered, /Ready to try \/ Not tried/);
   assert.match(rendered, /Building A \/ revision 3/);
   assert.match(rendered, /not authenticated approvals/);
+  assert.match(rendered, /data-tb-preview-exchange="review"/);
   provider.sharedResults = [];
   delete provider.selectedSharedResultId;
   assert.match(exchangeDetails(wire, records, { canEdit: false, teams: [], ownTeam: '' }), /Open exact result/);

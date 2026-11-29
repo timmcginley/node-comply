@@ -2,6 +2,8 @@ import { restoreWorkshop } from './workshop-data.js';
 import { SIX_CATEGORIES } from './toolbench-data.js';
 import { WorkspaceConflict } from './workspace-store.js';
 import { validateHandoffs } from './handoff-data.js';
+import { implementationUrl } from './implementation-data.js';
+import { validateAnalysisLink } from './github-analysis-data.js';
 
 export const FOCUS_AREAS = [
   { id: 'architecture', name: 'Architecture' },
@@ -31,6 +33,10 @@ export function validateFocusCanvas(payload, focusArea) {
       throw new Error('Invalid canvas block.');
     }
     validateHandoffs(payload.records);
+    for (const node of payload.records.toolbenchNodes) {
+      if (node.implementationUrl !== undefined) implementationUrl(node.implementationUrl);
+      if (node.analysisLink !== undefined) validateAnalysisLink(node.analysisLink);
+    }
     if (node.kind === 'suggestion' &&
         (!node.title.trim() || !SIX_CATEGORIES.includes(node.category) || typeof node.owner !== 'string')) {
       throw new Error('Suggestions require a name, six-C category and responsible team or no assignment.');

@@ -3,7 +3,11 @@ import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
 import './style.css';
 import './design.css';
-import { restoreWorkshop } from './workshop-data.js';
+import { restoreWorkshop, escapeHtml as html } from './workshop-data.js';
+import { SIX_CATEGORIES } from './toolbench-data.js';
+import { isFunctionBlock } from './implementation-data.js';
+import { mountJsonPreview } from './json-preview.js';
+import { githubRepositoryUrl } from './github-analysis-data.js';
 import { mountToolbench } from './toolbench.js';
 import { mountAuth } from './auth.js';
 import { createWorkspaceRepository, workspacePayload, importWorkspace, readRecovery, writeRecovery, sameWorkspace, WorkspaceConflict } from './workspace-store.js';
@@ -20,19 +24,41 @@ app.innerHTML = `
 <dialog id="profileDialog"><div class="profile-heading"><h2>Profile</h2><button id="closeProfile" class="button">Close</button></div>
 <section id="auth" class="auth-area"></section>
 <section class="workspace-bar"><label>My team<select id="myTeam" disabled></select></label><button id="chooseTeam" class="button" disabled>Update my team</button><p id="membershipFeedback" role="status">Sign in, then set your team. Viewing another team does not change membership.</p><p id="profileRole"></p></section>
+<form id="teamRepositoryForm" class="workspace-bar repository-settings">
+  <h3 id="repositoryTeamTitle">Team GitHub repository</h3>
+  <label>Public repository<input id="teamRepositoryUrl" type="url" required placeholder="https://github.com/team/repository" disabled></label>
+  <button id="saveTeamRepository" class="button" disabled>Update team repository</button>
+  <button id="refreshTeamRepository" type="button" class="button" disabled>Refresh repository settings</button>
+  <a id="repoLink" class="button ghost" target="_blank" rel="noopener">Open repository</a>
+  <p id="repositoryFeedback" role="status">Sign in and set My team to configure its repository.</p>
+  <p>This setting is shared by your team. Functions link to A4 analysis entry points; Python still runs locally. Changing the repository does not retarget existing function links or result histories.</p>
+</form>
 </dialog>
 <nav class="tabs">
   <button class="tab active" data-tab="design">Design</button>
+  <button class="tab" data-tab="functions">Function</button>
   <button class="tab" data-tab="diagrams">Team diagrams</button>
   <button class="tab" data-tab="subjects">Subject diagrams</button>
   <button class="tab" data-tab="settings">Settings</button>
 </nav>
 <main>
+  <section id="functions" class="tabpage">
+    <section class="workspace-bar"><h2 id="functionTitle">Your team's functions</h2>
+      <label>Function<select id="functionSelect"><option value="">Choose a function</option></select></label>
+      <button id="showFunctionInTeam" class="button" disabled>Show in team diagram</button>
+      <span id="functionSaveState" class="saved"></span><button id="saveFunctionTeam" class="button primary" disabled>Save team diagram</button>
+    </section>
+    <section class="workspace-bar"><p id="functionWorkspaceFeedback" role="status"></p><button id="functionResolveBackup" class="button" hidden>Resolve local backup in Settings</button></section>
+    <form id="newFunctionForm" class="workspace-bar"><label>New function name<input name="title" required></label>
+      <label>Purpose<select name="category">${SIX_CATEGORIES.map(category => `<option>${category}</option>`).join('')}</select></label>
+      <button class="button">Create function</button><p>This adds a planned function to your team diagram, not executable Python.</p>
+    </form>
+    <div id="functionEditor" class="function-editor"></div>
+  </section>
   <section id="diagrams" class="tabpage">
     <section id="teamContext" class="contextbar">
       <label>View team<select id="team"></select></label>
       <div id="provenance" class="provenance">Loading team diagram…</div>
-      <a id="repoLink" class="button ghost" target="_blank" rel="noopener">Open repository</a>
       <div id="teamWorkspaceActions" class="top-actions"><span id="saveState" class="saved">Read-only</span><button id="saveShared" class="button primary" disabled>Save team diagram</button></div>
     </section>
     <section id="teamWorkspaceBar" class="workspace-bar"><p id="workspaceFeedback" role="status">Sign in to load saved team diagrams.</p><span id="accessState">Read-only</span><button id="resolveTeamBackup" class="button" hidden>Resolve local backup in Settings</button></section>
@@ -49,7 +75,7 @@ app.innerHTML = `
     <section class="settings-card"><h3>Subject diagram</h3><div id="subjectSettings"></div></section>
     <section class="settings-card"><h3>Course export</h3><button id="downloadCanvases" class="button" disabled>Download all diagrams</button><p id="canvasExportFeedback" role="status">All saved team and subject diagrams, plus this account's local backups. Does not save edits or include backups on other devices.</p></section>
   </section>
-  <section id="design" class="tabpage active"><div class="design-page"><div class="design-intro"><h2>Your design claim</h2><p>Start with the claim or issue your team already chose to investigate. These A2 answers are read-only excerpts from GitHub; change the source README to update them.</p><p>Take your claim into Team diagrams to sketch the tools, information and collaborators it needs. A proposed tool is not proof of a claim.</p><div class="design-source-row"><div id="designSource" class="status">Loading the team README…</div><button id="refreshDesign" class="button">Refresh from GitHub</button><button id="planDesignClaim" class="button primary" disabled>Plan this claim in Team diagrams</button></div></div><div id="designSections" class="design-sections"></div></div></section>
+  <section id="design" class="tabpage active"><div class="design-page"><div class="design-intro"><h2>Your design claim</h2><p>Your team's starting point, from GitHub. Edit your README to update it.</p><p>Use <strong>Team diagrams</strong> to plan your analysis.</p><div class="design-source-row"><div id="designSource" class="status">Loading the team README…</div><button id="refreshDesign" class="button">Refresh from GitHub</button><button id="planDesignClaim" class="button primary" disabled>Plan this claim in Team diagrams</button></div></div><div id="designSections" class="design-sections"></div></div></section>
 </main>
 <div id="legacyDiagrams" hidden inert>
     <div class="workspace">
@@ -67,6 +93,8 @@ const modelers = {
   scoped: new BpmnModeler({ container: '#scopedCanvas' })
 };
 let teams = [], currentTeam = null;
+let registeredTeams = [], teamRepositories = [], repositorySettingsError = '', repositoryMessage = '', displayedRepository = '';
+let repositoryMessageError = false;
 let selected = { general: null, scoped: null };
 let records = restoreWorkshop({});
 const diagramReady = { general: false, scoped: false };
@@ -77,14 +105,23 @@ let recoveryFailed = false, pendingSession;
 let recoveryPending = false;
 let focusCanvases = null, displayedMembership = null, membershipError = '';
 let returningToSubject = false;
+let selectedFunctionId = '';
+let inspectingFunction = false;
 
 const $ = id => document.getElementById(id);
+const jsonPreview = mountJsonPreview();
 const hasTeamAccess = () => !!session && baseRevision !== null && !pendingTasks &&
   (access.facilitator || access.teams.includes(currentTeam?.id));
 const canEdit = () => hasTeamAccess() && !recoveryPending;
 const canEditCanvas = () => focusCanvases?.active ? focusCanvases.canEdit() : canEdit();
 const ownDesignTeam = () => teams.find(team => team.id === access.teams[0]);
 const canPlanOwnDesign = () => !!session && !!ownDesignTeam() && !pendingTasks;
+const hasOwnFunctionContext = () => !!session && !!ownDesignTeam() &&
+  currentTeam?.id === ownDesignTeam().id && !focusCanvases?.active;
+const hasFunctionContext = () => inspectingFunction
+  ? !!focusCanvases?.active || !!currentTeam
+  : hasOwnFunctionContext();
+const functionRecords = () => focusCanvases?.active ? focusCanvases.records : records;
 const elementName = el => el?.businessObject?.name || el?.type?.replace('bpmn:', '') || el?.id || 'Unnamed element';
 const toolbench = mountToolbench({
   container: $('toolbenchCanvas'), getRecords: () => focusCanvases?.active ? focusCanvases.records : records,
@@ -93,6 +130,14 @@ const toolbench = mountToolbench({
   getTitle: () => focusCanvases?.active ? 'Subject diagrams' : `Team diagrams${currentTeam ? ` - ${currentTeam.id}` : ''}`,
   isSubject: () => !!focusCanvases?.active,
   openTeamDiagram,
+  openJsonResult: result => jsonPreview.open(result),
+  openFunction: async id => {
+    await navigate('functions', { inspectId: id });
+  },
+  onSelectionChange: id => {
+    if ($('functions').classList.contains('active')) selectedFunctionId = isFunctionBlock(functionRecords().toolbenchNodes.find(node => node.id === id)) ? id : '';
+    updateFunctionControls();
+  },
   isSourceReady: () => !focusCanvases?.active && diagramReady.general, canEdit: canEditCanvas,
   getUserId: () => session?.user.id || null,
   async prepareLeave() {
@@ -114,8 +159,37 @@ focusCanvases = mountFocusCanvases({
 });
 
 function updateScopeVisibility() {
-  const host = $(focusCanvases.active ? 'subjectDiagramCanvas' : 'teamDiagramCanvas');
+  const functionView = $('functions').classList.contains('active') && hasFunctionContext();
+  $('functionEditor').hidden = !functionView;
+  $('toolbenchCanvas').classList.toggle('function-view', functionView);
+  const host = $(functionView ? 'functionEditor' : focusCanvases.active ? 'subjectDiagramCanvas' : 'teamDiagramCanvas');
   if ($('toolbenchCanvas').parentElement !== host) host.append($('toolbenchCanvas'));
+}
+function updateFunctionControls() {
+  const own = ownDesignTeam();
+  const context = hasFunctionContext();
+  const subject = context && focusCanvases.active;
+  const functions = context ? functionRecords().toolbenchNodes.filter(isFunctionBlock) : [];
+  const selectedExists = functions.some(node => node.id === selectedFunctionId);
+  if (!selectedExists) selectedFunctionId = '';
+  $('functionTitle').textContent = context ? `Functions - ${subject ? `${focusCanvases.title} subject` : currentTeam.id}` :
+    own ? `Functions - ${own.id}` : 'Set My team in Profile to work on functions';
+  $('functionSelect').innerHTML = '<option value="">Choose a function</option>' +
+    functions.map(node => `<option value="${html(node.id)}">${html(node.title)}</option>`).join('');
+  $('functionSelect').value = selectedFunctionId;
+  $('functionSelect').disabled = !context || !!pendingTasks || !functions.length;
+  $('showFunctionInTeam').disabled = !context || !selectedExists || !!pendingTasks;
+  $('showFunctionInTeam').textContent = subject ? 'Show in subject diagram' : 'Show in team diagram';
+  $('saveFunctionTeam').textContent = subject ? 'Save subject diagram' : 'Save team diagram';
+  $('saveFunctionTeam').disabled = !context || $(subject ? 'focusSave' : 'saveShared').disabled;
+  $('functionSaveState').textContent = context && !subject ? $('saveState').textContent : '';
+  if (subject) {
+    $('functionWorkspaceFeedback').textContent = $('focusFeedback').textContent;
+    $('functionWorkspaceFeedback').classList.toggle('error', $('focusFeedback').classList.contains('error'));
+  }
+  $('newFunctionForm').hidden = !hasOwnFunctionContext();
+  for (const control of $('newFunctionForm').elements) control.disabled = !hasOwnFunctionContext() || !canEdit();
+  $('functionResolveBackup').hidden = !context || (subject ? $('focusResolveBackup').hidden : !recoveryPending && !recoveryFailed && !blocked);
 }
 const designSections = [
   { key: 'A2a', title: 'A2a: About your group', pattern: /\bA2\s*a\b|about (our|the|your)?\s*group|group and focus/i },
@@ -132,23 +206,26 @@ function feedback(text, error = false) {
   $('workspaceFeedback').classList.toggle('error', error);
   $('teamSettingsFeedback').textContent = text;
   $('teamSettingsFeedback').classList.toggle('error', error);
+  $('functionWorkspaceFeedback').textContent = text;
+  $('functionWorkspaceFeedback').classList.toggle('error', error);
 }
 function reportError(error) {
   console.error(error);
   feedback(error.message, true);
 }
 function updateSaveState() {
-  $('saveState').textContent = dirty ? (recoveryFailed ? 'Unsaved - recovery failed' : 'Unsaved shared edits') :
-    baseRevision ? `Shared revision ${baseRevision}` : session ? 'No shared revision loaded' : 'Read-only';
+  $('saveState').textContent = dirty ? (recoveryFailed ? 'Unsaved - local backup failed' : 'Unsaved changes') :
+    baseRevision ? `Saved version ${baseRevision}` : session ? 'No saved version yet' : 'Read-only';
+  $('functionSaveState').textContent = hasOwnFunctionContext() ? $('saveState').textContent : '';
 }
 function updateControls() {
   const editable = canEdit();
   $('accessState').textContent = pendingTasks ? 'Loading / saving…' : !hasTeamAccess() ? 'Read-only' :
-    recoveryPending ? 'Choose recovery or loaded version' : access.facilitator ? 'Facilitator: may edit all teams' : 'Your team: may edit';
+    recoveryPending ? 'Resolve local backup in Settings' : access.facilitator ? 'Facilitator: may edit all teams' : 'Your team: may edit';
   app.classList.toggle('read-only', !editable);
   $('team').disabled = !!pendingTasks;
   $('profileButton').textContent = session ? 'Profile' : 'Sign in';
-  $('profileRole').textContent = session ? (access.facilitator ? 'Role: Facilitator - may edit every team and subject diagram.' : 'Role: Team member - may edit your team diagram and shared subject diagrams.') : '';
+  $('profileRole').textContent = session ? (access.facilitator ? 'Role: Facilitator - may edit every team and subject diagram.' : access.teams.length ? 'Role: Team member - may edit your team diagram and shared subject diagrams.' : 'No team membership - set My team to edit diagrams.') : '';
   $('teamSettingsTitle').textContent = `Team diagram${currentTeam ? ` - ${currentTeam.id}` : ''}`;
   $('resolveTeamBackup').hidden = !recoveryPending && !recoveryFailed && !blocked;
   $('backToSubject').disabled = !!pendingTasks;
@@ -167,17 +244,64 @@ function updateControls() {
   $('planDesignClaim').disabled = !canPlanOwnDesign() || !currentDesignSections?.A2b?.text;
   $('myTeam').disabled = !session || !!pendingTasks;
   $('chooseTeam').disabled = !session || !!pendingTasks;
+  updateRepositoryControls();
   const membership = access.teams.join(', ');
   if (displayedMembership !== membership) {
     $('myTeam').value = access.teams[0] || '';
     displayedMembership = membership;
   }
+
   $('membershipFeedback').classList.toggle('error', !!membershipError);
   $('membershipFeedback').textContent = membershipError || (session ?
     `${membership ? `Your team: ${membership}.` : 'No team selected.'} Updating your team changes membership and edit permissions. View team only browses diagrams.` :
     'Sign in with a facilitator-created account, then set your team.');
   updateSaveState();
   focusCanvases.update();
+  updateScopeVisibility();
+  updateFunctionControls();
+}
+function applyRepositorySettings() {
+  teams = registeredTeams.map(team => ({
+    ...team, repositoryUrl: teamRepositories.find(row => row.team_id === team.id)?.repository_url || team.repositoryUrl
+  }));
+  if (currentTeam) currentTeam = teams.find(team => team.id === currentTeam.id);
+}
+
+function updateRepositoryControls() {
+  const team = ownDesignTeam();
+  if (displayedRepository.split(':')[0] !== (team?.id || '')) {
+    repositoryMessage = ''; repositoryMessageError = false;
+  }
+  const setting = teamRepositories.find(row => row.team_id === team?.id);
+  const key = `${team?.id || ''}:${team?.repositoryUrl || ''}:${setting?.revision || 0}`;
+  if (displayedRepository !== key) {
+    $('teamRepositoryUrl').value = team?.repositoryUrl || '';
+    displayedRepository = key;
+  }
+  $('repositoryTeamTitle').textContent = `Team GitHub repository${team ? ` - ${team.id}` : ''}`;
+  $('teamRepositoryUrl').disabled = !session || !team || !!pendingTasks || !!repositorySettingsError;
+  $('saveTeamRepository').disabled = $('teamRepositoryUrl').disabled;
+  $('refreshTeamRepository').disabled = !session || !!pendingTasks;
+  $('repoLink').hidden = !team?.repositoryUrl;
+  if (team?.repositoryUrl) $('repoLink').href = team.repositoryUrl;
+  else $('repoLink').removeAttribute('href');
+  $('repositoryFeedback').textContent = repositorySettingsError || repositoryMessage || (!session || !team
+    ? 'Sign in and set My team to configure its repository.'
+    : setting ? `Shared repository setting, revision ${setting.revision}.`
+      : 'Using the existing registered repository. Update it here to save a shared team setting.');
+  $('repositoryFeedback').classList.toggle('error', !!repositorySettingsError || repositoryMessageError);
+}
+
+async function reloadRepositorySettings() {
+  try {
+    teamRepositories = await repository.teamRepositories();
+    repositorySettingsError = ''; repositoryMessage = ''; repositoryMessageError = false;
+    applyRepositorySettings();
+    toolbench.render();
+  } catch (error) {
+    repositorySettingsError = error.message;
+    throw error;
+  }
 }
 function enqueue(action) {
   finishDiagramEditing();
@@ -294,7 +418,7 @@ async function loadDesign(refresh = false) {
   }
 
   try {
-    const response = await fetch(`/api/design/${team.id}${refresh ? '?refresh=1' : ''}`);
+    const response = await fetch(`/api/design/${team.id}?repository=${encodeURIComponent(team.repositoryUrl)}${refresh ? '&refresh=1' : ''}`);
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || `README request failed (${response.status}).`);
     if (ownDesignTeam()?.id !== team.id || loadId !== designLoadId) return;
@@ -420,7 +544,6 @@ async function selectTeam(id) {
   selected = { general: null, scoped: null };
   toolbench.reset();
   $('modal').classList.add('hidden');
-  $('repoLink').href = currentTeam.repositoryUrl || '#'; $('repoLink').classList.toggle('disabled', !currentTeam.repositoryUrl);
   $('provenance').innerHTML = `<strong>${currentTeam.id}</strong> · Team-only planning canvas`;
   await Promise.all(Object.entries(modelers).map(([kind, modeler]) => modeler.importXML(blank(kind))));
   renderRecords();
@@ -429,18 +552,18 @@ async function selectTeam(id) {
   if (saved) {
     await applyPayload(saved.payload);
     baseRevision = saved.revision;
-    feedback(`Loaded shared revision ${saved.revision} (${new Date(saved.updated_at).toLocaleString()}). Other teams are read-only unless you are a facilitator.`);
+    feedback(`Loaded saved version ${saved.revision} (${new Date(saved.updated_at).toLocaleString()}). Other teams are read-only unless you are a facilitator.`);
   } else {
     await Promise.all(['general', 'scoped'].map(kind => loadDiagram(kind)));
     baseRevision = session ? 0 : null;
-    if (session) feedback('No shared workspace yet. Recover any earlier browser draft deliberately, then save the first team canvas revision. Existing source data is retained in the background.');
+    if (session)     feedback('No saved team diagram yet. Restore any earlier local backup in Settings, then Save team diagram. Existing source data is retained.');
   }
   if (session) {
     try {
       const recovery = readRecovery(localStorage, id, session.user.id);
       if (recovery && !sameWorkspace(recovery.payload, saved?.payload || await snapshot())) {
         recoveryPending = true;
-        feedback(`${$('workspaceFeedback').textContent}\nA different browser recovery draft exists. It has NOT replaced the loaded workspace. Before editing, choose Recover browser draft or Use loaded version instead.`);
+        feedback(`${$('workspaceFeedback').textContent}\nA different local backup exists. In Settings choose Restore local backup or Keep saved version before editing. It has not replaced the saved version.`);
       }
     } catch (error) {
       reportError(new Error(`The shared workspace loaded, but browser recovery could not be read: ${error.message}. Original recovery data has not been changed.`));
@@ -450,7 +573,11 @@ async function selectTeam(id) {
 
 async function applySession(nextSession) {
   await recoveryTask;
+  jsonPreview.close();
+  inspectingFunction = false;
   session = nextSession;
+  teamRepositories = []; repositorySettingsError = ''; repositoryMessage = ''; repositoryMessageError = false;
+  applyRepositorySettings();
   ++designLoadId;
   currentDesignSections = null;
   currentDesignSourceUrl = '';
@@ -462,15 +589,22 @@ async function applySession(nextSession) {
   try { toolbench.setUser(session?.user.id || null); }
   catch (error) { reportError(error); }
   await focusCanvases.sessionChanged();
+  if ($('functions').classList.contains('active')) await focusCanvases.showTeam();
   // Clear any prior account's shared records before looking up the new account.
   await selectTeam(currentTeam.id);
-  if (session) access = await repository.permissions(session.user.id);
+  if (session) {
+    access = await repository.permissions(session.user.id);
+    try { await reloadRepositorySettings(); }
+    catch (error) { reportError(error); }
+  }
+  if ($('functions').classList.contains('active') && ownDesignTeam() &&
+      currentTeam?.id !== ownDesignTeam().id) await selectTeam(ownDesignTeam().id);
   if ($('design').classList.contains('active')) await loadDesign();
 }
 
 function mayLeaveDraft() {
   finishDiagramEditing();
-  return !dirty || window.confirm('Your edits are not saved to the shared workspace. Keep them only in browser recovery and continue? Download first if recovery has failed.');
+  return !dirty || window.confirm('Your changes are not saved online. Keep them only in this browser and continue? Download the local backup first if backup has failed.');
 }
 
 function finishDiagramEditing() {
@@ -482,6 +616,7 @@ async function init() {
   const response = await fetch('/api/teams');
   if (!response.ok) throw new Error('Unable to load team registry.');
   teams = await response.json();
+  registeredTeams = teams.map(team => ({ ...team }));
   $('team').innerHTML = teams.map(team => `<option value="${team.id}">${team.id}</option>`).join('');
   $('myTeam').innerHTML = '<option value="">Choose your team</option>' + teams.map(team => `<option value="${team.id}">${team.id}</option>`).join('');
   await enqueue(() => selectTeam($('team').value));
@@ -528,16 +663,51 @@ $('chooseTeam').addEventListener('click', () => {
       access = await repository.permissions(session.user.id);
       await selectTeam(teamId);
       await loadDesign();
-      feedback(`You joined ${teamId}. Previous team memberships were removed; your browser drafts are retained.`);
+      feedback(`Your team is now ${teamId}. Previous memberships were removed; local backups are retained.`);
     } catch (error) {
       membershipError = `${error.message} Try joining again, or return to the team canvas and Load latest to refresh permissions.`;
       throw error;
     }
   });
-  $('profileButton').addEventListener('click', () => $('profileDialog').showModal());
-  $('closeProfile').addEventListener('click', () => $('profileDialog').close());
-  $('resolveTeamBackup').addEventListener('click', () => navigate('settings'));
 });
+$('profileButton').addEventListener('click', () => {
+  $('profileDialog').showModal();
+  if (session && !pendingTasks) enqueue(reloadRepositorySettings);
+});
+$('refreshTeamRepository').addEventListener('click', () => {
+  if (session && !pendingTasks) enqueue(reloadRepositorySettings);
+});
+$('teamRepositoryForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const team = ownDesignTeam();
+  if (!session || !team || pendingTasks || repositorySettingsError) return;
+  let url;
+  try { url = githubRepositoryUrl($('teamRepositoryUrl').value); }
+  catch (error) {
+    repositoryMessage = error.message;
+    repositoryMessageError = true;
+    updateRepositoryControls();
+    return;
+  }
+  const revision = teamRepositories.find(row => row.team_id === team.id)?.revision || 0;
+  enqueue(async () => {
+    try {
+      const saved = await repository.saveTeamRepository(team.id, revision, url);
+      teamRepositories = [...teamRepositories.filter(row => row.team_id !== team.id), saved];
+      applyRepositorySettings();
+      repositoryMessage = 'Team repository updated. Existing function links and result histories are unchanged.';
+      repositoryMessageError = false;
+      toolbench.render();
+      await loadDesign(true);
+    } catch (error) {
+      repositoryMessage = error.message;
+      repositoryMessageError = true;
+      throw error;
+    }
+  });
+});
+$('closeProfile').addEventListener('click', () => $('profileDialog').close());
+$('resolveTeamBackup').addEventListener('click', () => navigate('settings'));
 $('connect').addEventListener('click', () => {
   if (!canEdit()) return;
   if (!selected.general || !selected.scoped) return alert('Select one element in each diagram first.');
@@ -717,14 +887,51 @@ async function openTeamDiagram(teamId) {
 }
 
 $('backToSubject').addEventListener('click', () => navigate('subjects'));
+$('functionSelect').addEventListener('change', event => {
+  if (!hasFunctionContext() || pendingTasks) return;
+  selectedFunctionId = event.target.value;
+  try {
+    if (selectedFunctionId) toolbench.selectFunction(selectedFunctionId);
+    else toolbench.clearSelection();
+  } catch (error) { reportError(error); }
+});
+$('newFunctionForm').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!hasOwnFunctionContext()) return reportError(new Error('Set My team in Profile and open Function before creating a function.'));
+  try {
+    const node = toolbench.createFunction(event.target.elements.title.value, event.target.elements.category.value);
+    selectedFunctionId = node.id;
+    event.target.elements.title.value = '';
+    updateFunctionControls();
+  } catch (error) { reportError(error); }
+});
+$('saveFunctionTeam').addEventListener('click', () => {
+  if (hasFunctionContext()) $(focusCanvases.active ? 'focusSave' : 'saveShared').click();
+});
+$('functionResolveBackup').addEventListener('click', () => navigate('settings'));
+$('showFunctionInTeam').addEventListener('click', async () => {
+  const id = selectedFunctionId;
+  if (!hasFunctionContext() || !id) return;
+  if (await navigate(focusCanvases.active ? 'subjects' : 'diagrams')) toolbench.selectFunction(id);
+});
 
-async function navigate(name) {
+async function navigate(name, { inspectId = '' } = {}) {
   if (navigating || pendingTasks) return false;
   navigating = true;
   document.querySelectorAll('.tab').forEach(tab => { tab.disabled = true; });
   try {
+    if (name === 'functions' && !inspectId && ownDesignTeam()) {
+      const team = ownDesignTeam();
+      if (currentTeam?.id !== team.id && !mayLeaveDraft()) return false;
+      if (!await focusCanvases.showTeam()) return false;
+      if (currentTeam?.id !== team.id) await enqueue(() => selectTeam(team.id));
+    }
     if (name === 'subjects' && !await focusCanvases.showSubjects()) return false;
     if (name === 'diagrams' && !await focusCanvases.showTeam()) return false;
+    if (name === 'functions') {
+      inspectingFunction = !!inspectId;
+      if (inspectId) selectedFunctionId = inspectId;
+    }
     if (name === 'subjects') returningToSubject = false;
     $('backToSubject').hidden = name !== 'diagrams' || !returningToSubject;
     document.querySelectorAll('.tab,.tabpage').forEach(x=>x.classList.remove('active'));
@@ -732,7 +939,20 @@ async function navigate(name) {
     $(name).classList.add('active');
     updateScopeVisibility();
     if (name === 'design') loadDesign();
-    else toolbench.render();
+    else if (name === 'functions') {
+      if (hasFunctionContext()) {
+        const functions = functionRecords().toolbenchNodes.filter(isFunctionBlock);
+        const id = functions.some(node => node.id === selectedFunctionId) ? selectedFunctionId : functions[0]?.id;
+        if (id) toolbench.selectFunction(id);
+        else toolbench.clearSelection();
+        if (!focusCanvases.active) feedback(recoveryPending ? 'Resolve the local backup in Settings before editing.' :
+          'Inspect one function here. Save team diagram shares the same records used in Team diagrams.');
+      } else {
+        selectedFunctionId = '';
+        $('functionWorkspaceFeedback').textContent = 'Set My team in Profile to view or create your own functions.';
+      }
+      updateFunctionControls();
+    } else toolbench.render();
     return true;
   } catch (error) {
     reportError(error);

@@ -73,6 +73,50 @@ the five course canvases.
 Focus selection is retained in this tab per account, including across Speckle
 authorization. Raw Speckle property tables remain memory-only.
 
+### Remove ARC-04 and STR-27 from the registry
+
+After the migrations above, run
+[the ARC-04 removal migration](migrations/20261129_remove_arc04.sql) and
+[the STR-27 removal migration](migrations/20261129_remove_str27.sql) in SQL Editor.
+The app registry now contains 19 teams. Existing installations must apply these
+migrations as well as deploy the updated app registry to remove both teams from
+the UI and database team selection.
+
+Each migration deletes only its named team row, not accounts, memberships, workspaces or
+revision history. If any of those tables reference that team, the foreign-key
+constraint stops the transaction instead of deleting participant data. Inspect
+those references and agree their handling before retrying; do not cascade-delete
+them. Historical JSON exports and local backups are left unchanged.
+
+### Shared team repository settings
+
+Run the additive
+[team-repositories migration](migrations/20261129_team_repositories.sql) **once**
+after the original workspace migration. It creates `team_repositories` and a
+conflict-checked `save_team_repository` RPC; it does not modify diagram payloads,
+memberships, historical results or the original registry.
+
+Authenticated users can read every team's saved repository setting. Members
+can update their own team's setting; facilitators have the same cross-team
+authorization as workspace saves. Direct writes and anonymous access are denied.
+The first update uses revision 0, later updates require the current revision,
+and the author comes from `auth.uid()`. URLs must identify HTTPS GitHub
+repositories, not arbitrary hosts or credential-bearing links.
+
+Profile edits the account's own team repository. Existing registry URLs remain
+defaults until a team saves an override. Signed-in Design, repository links,
+analysis discovery and course-export metadata use those overrides; signed-out
+registry browsing still uses the original public defaults. Changing a setting
+does not retarget saved function links or rewrite result/receiver histories.
+Repository availability/public access is checked when GitHub is read, not
+certified by saving its URL.
+
+No GitHub token or Python service is required. The app's discovery API reads
+public repository metadata and a complete tree, with a 15-second request budget
+and 8 MiB response/listing limits. Incomplete trees, more than 200 analyses or
+2,000 results per analysis fail explicitly rather than omit records. The browser
+allows 20 seconds for the app request. GitHub rate/access errors stay visible.
+
 ## 2. Configure email authentication
 
 In **Authentication** settings:

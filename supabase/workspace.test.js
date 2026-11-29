@@ -14,6 +14,9 @@ test('PostgreSQL workspace migration enforces private membership, immutable revi
     general: '<bpmn>general</bpmn>', scoped: '<bpmn>scoped</bpmn>'
   });
   const migration = await readFile(new URL('./migrations/20261026_workspace.sql', import.meta.url), 'utf8');
+  const removal = await readFile(new URL('./migrations/20261129_remove_arc04.sql', import.meta.url), 'utf8');
+  const strRemoval = await readFile(new URL('./migrations/20261129_remove_str27.sql', import.meta.url), 'utf8');
+  const repositories = await readFile(new URL('./migrations/20261129_team_repositories.sql', import.meta.url), 'utf8');
   async function role(userId, callback, name = 'authenticated') {
     await db.exec(`set role ${name}`);
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [userId || '']);
@@ -34,9 +37,54 @@ test('PostgreSQL workspace migration enforces private membership, immutable revi
       grant execute on function auth.uid() to anon, authenticated;
     `);
     await db.exec(migration);
+    await db.exec(removal);
+    await db.exec(strRemoval);
+    await db.exec(repositories);
     await db.query('insert into auth.users values ($1),($2),($3),($4)', [alice, bob, facilitator, unassigned]);
     await db.query("insert into public.team_memberships values ($1,'ARC-01'),($2,'ARC-02')", [alice, bob]);
     await db.query('insert into public.facilitators values ($1)', [facilitator]);
+
+    await t.test('repository settings are member-scoped, shared, conflict-checked and cannot change workspace history', async () => {
+      const update = (team, revision, url = 'https://github.com/example/team') =>
+        db.query('select * from public.save_team_repository($1,$2,$3)', [team, revision, url]);
+      await role(alice, async () => {
+        await assert.rejects(update('ARC-02', 0), /not allowed/);
+        for (const url of ['http://github.com/example/team', 'https://user:secret@github.com/example/team',
+          'https://github.com/example/team/tree/main', 'https://other.test/example/team']) {
+          await assert.rejects(update('ARC-01', 0, url), /repository URL/);
+        }
+        const saved = (await update('ARC-01', 0)).rows[0];
+        assert.equal(saved.revision, 1);
+        assert.equal(saved.updated_by, alice);
+        await assert.rejects(update('ARC-01', 0), /REPOSITORY_CONFLICT/);
+        await assert.rejects(db.query("update public.team_repositories set repository_url='https://github.com/example/other'"), /permission denied/);
+      });
+      await role(bob, async () => {
+        assert.equal((await db.query('select repository_url from public.team_repositories')).rows[0].repository_url, 'https://github.com/example/team');
+      });
+      await role(facilitator, async () => { assert.equal((await update('ARC-01', 1)).rows[0].revision, 2); });
+      await role(null, async () => {
+        await assert.rejects(db.query('select * from public.team_repositories'), /permission denied/);
+        await assert.rejects(update('ARC-01', 2), /permission denied/);
+      }, 'anon');
+      assert.equal((await db.query('select * from public.workspace_revisions')).rows.length, 0);
+    });
+
+    await t.test('team removal refuses to delete referenced participant data and can be repeated safely', async () => {
+      for (const [team, sql] of [['ARC-04', removal], ['STR-27', strRemoval]]) {
+        await db.query('insert into public.teams values ($1)', [team]);
+        await db.query('insert into public.team_memberships values ($1,$2)', [unassigned, team]);
+        await assert.rejects(db.exec(sql), /foreign key constraint/);
+        await db.exec('rollback');
+        assert.deepEqual((await db.query('select team_id from public.team_memberships where user_id=$1', [unassigned])).rows,
+          [{ team_id: team }]);
+        await db.query('delete from public.team_memberships where user_id=$1', [unassigned]);
+        await db.exec(sql);
+        await db.exec(sql);
+      }
+      assert.deepEqual((await db.query('select user_id, team_id from public.team_memberships order by team_id')).rows,
+        [{ user_id: alice, team_id: 'ARC-01' }, { user_id: bob, team_id: 'ARC-02' }]);
+    });
 
     await t.test('seeded database teams exactly match the public registry', async () => {
       const registry = JSON.parse(await readFile(new URL('../data/teams.json', import.meta.url), 'utf8'));
@@ -65,7 +113,7 @@ test('PostgreSQL workspace migration enforces private membership, immutable revi
       });
       await role(unassigned, async () => {
         await assert.rejects(save('ARC-01', 0), /not allowed/);
-        assert.equal((await db.query('select * from public.teams')).rows.length, 21);
+        assert.equal((await db.query('select * from public.teams')).rows.length, 19);
       });
     });
 

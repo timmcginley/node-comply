@@ -30,16 +30,6 @@
     }
   },
   {
-    "id": "ARC-04",
-    "subject": "ARC",
-    "teamNumber": 4,
-    "repositoryUrl": null,
-    "diagrams": {
-      "general": { "format": null, "status": "Repository link missing", "url": null },
-      "scoped": { "format": null, "status": "Repository link missing", "url": null }
-    }
-  },
-  {
     "id": "ARC-06",
     "subject": "ARC",
     "teamNumber": 6,
@@ -137,16 +127,6 @@
     "diagrams": {
       "general": { "format": "bpmn", "status": "submitted", "url": "https://raw.githubusercontent.com/Gul210902/STR_26__24/refs/heads/main/A2/IMG/A2c_process_diagram.bpmn" },
       "scoped": { "format": "bpmn", "status": "submitted", "url": "https://raw.githubusercontent.com/Gul210902/STR_26__24/refs/heads/main/A2/IMG/A2d_scoped_diagram.bpmn" }
-    }
-  },
-  {
-    "id": "STR-27",
-    "subject": "STR",
-    "teamNumber": 27,
-    "repositoryUrl": "https://github.com/Ikke-Lars/STR_26_27",
-    "diagrams": {
-      "general": { "format": "bpmn", "status": "submitted", "url": "https://raw.githubusercontent.com/Ikke-Lars/STR_26_27/refs/heads/main/diagram.bpmn" },
-      "scoped": { "format": null, "status": "No scoped BPMN identified", "url": null }
     }
   },
   {

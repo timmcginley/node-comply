@@ -10,6 +10,31 @@
 .settings-card p { font-size: 13px; white-space: pre-wrap; }
 #teamSettingsFeedback.error { color: #963b19; }
 #profileDialog input { max-width: 100%; }
+#profileDialog .repository-settings { display: block; }
+#profileDialog .repository-settings label { display: block; margin: 8px 0; }
+#profileDialog .repository-settings input { width: 100%; box-sizing: border-box; }
+.repository-settings p, .tb-analysis-browser p { overflow-wrap: anywhere; }
+.tb-analysis-browser select { width: 100%; min-width: 0; }
+.tb-analysis-browser .error { color: #963b19; }
+#jsonPreviewDialog { width: min(1050px, 96vw); max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-sizing: border-box; }
+#jsonPreviewDialog::backdrop { background: #18324a80; }
+#jsonPreviewDialog p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#jsonPreviewDialog .error { color: #963b19; }
+.json-view-buttons { display: flex; gap: 8px; margin: 12px 0; }
+.json-view-buttons [aria-pressed="true"] { background: var(--ink); color: white; }
+.json-object { display: grid; grid-template-columns: min(150px, 33%) minmax(0, 1fr); gap: 8px 12px; margin: 12px 0; }
+.json-object dt { font-weight: 600; overflow-wrap: anywhere; }
+.json-object dd { margin: 0; min-width: 0; }
+.json-scalar { white-space: pre-wrap; overflow-wrap: anywhere; }
+.json-null, .json-notice { color: #596675; }
+.json-attention { border-left: 3px solid #b97815; padding-left: 8px; }
+.json-table-wrap { max-width: 100%; overflow: auto; margin: 8px 0; }
+.json-table-wrap table { border-collapse: collapse; font-size: 13px; }
+.json-table-wrap th, .json-table-wrap td { border: 1px solid var(--line); padding: 8px; vertical-align: top; min-width: 100px; max-width: 320px; }
+.json-table-wrap th { background: #f1f4f7; text-align: left; overflow-wrap: anywhere; }
+.json-list { padding-left: 24px; }
+#jsonPreviewDialog summary { cursor: pointer; }
+#jsonPreviewDialog pre { padding: 12px; background: #f1f4f7; overflow: auto; font-size: 12px; }
 .auth-area, .workspace-bar { background: white; border-bottom: 1px solid var(--line); padding: 10px 26px; font-size: 13px; }
 .auth-area summary { cursor: pointer; font-weight: 600; }
 .auth-area form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0; }
@@ -28,6 +53,9 @@
 #focusControls p { margin: 8px 0; }
 .workspace-bar select { max-width: 100%; }
 @media (max-width: 650px) {
+  .json-object { display: block; }
+  .json-object dt { margin-top: 12px; }
+  .json-object dd { margin-top: 4px; }
   .workspace-bar { padding: 10px 12px; }
   #focusCanvases label { flex-wrap: wrap; min-width: 0; }
 }

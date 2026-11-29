@@ -4,8 +4,8 @@ import { mountFocusCanvases } from './focus-canvases.js';
 import { focusPayload } from './focus-data.js';
 import { restoreWorkshop } from './workshop-data.js';
 
-function fixture(t) {
-  const state = { user: 'user', tab: 'design', leaveTeam: true, confirm: true, transitioning: false, loads: [] };
+function fixture(t, separateSettings = false) {
+  const state = { user: 'user', tab: 'design', leaveTeam: true, confirm: true, transitioning: false, loads: [], settingsOpened: 0 };
   const storage = () => {
     const data = new Map();
     return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
@@ -28,8 +28,10 @@ function fixture(t) {
     return elements.get(selector);
   } };
   const canvas = mountFocusCanvases({
-    container, getUserId: () => state.user, getAccess: () => ({ teams: ['ARC-01'] }),
+    container, settingsContainer: separateSettings ? { innerHTML: '', querySelector: selector => container.querySelector(selector) } : container,
+    getUserId: () => state.user, getAccess: () => ({ teams: ['ARC-01'] }),
     isTransitioning: () => state.transitioning, getActiveTab: () => state.tab,
+    openSettings: () => { ++state.settingsOpened; },
     render() {}, reset() {}, onScopeChange() {}, prepareLeaveTeam: () => state.leaveTeam
   });
   canvas.setClient({ from() {
@@ -60,10 +62,11 @@ test('subject selector excludes the team canvas and remembers the subject across
   assert.deepEqual(state.loads, ['architecture', 'materials', 'materials']);
 });
 
-test('current canvas download is prominent and browser draft download is in a collapsed section', t => {
-  const { container } = fixture(t);
-  assert.match(container.innerHTML, /id="focusDownload"[^>]*>Download current canvas<\/button>/);
-  assert.match(container.innerHTML, /<details>\s*<summary>Browser draft backup<\/summary>[\s\S]*?id="focusDownloadRecovery"[^>]*>Download browser draft<\/button>\s*<\/details>/);
+test('subject controls keep saving contextual and move routine backup actions to Settings', t => {
+  const { container } = fixture(t, true);
+  assert.match(container.innerHTML, /Save subject diagram/);
+  assert.match(container.innerHTML, /Resolve local backup in Settings/);
+  assert.doesNotMatch(container.innerHTML, /id="focusLoad"|id="focusRecover"|id="focusDownloadRecovery"/);
 });
 
 test('cancelled team or subject departure retains the current scope and records', async t => {
@@ -83,6 +86,22 @@ test('cancelled team or subject departure retains the current scope and records'
   assert.equal(element('focusCanvas').value, 'architecture');
   state.transitioning = true;
   assert.equal(await canvas.showTeam(), false);
+});
+
+test('Settings shortcut retains the active subject draft and backup actions need a loaded subject', async t => {
+  const { canvas, state, element } = fixture(t, true);
+  assert.equal(element('focusLoad').disabled, true);
+  assert.equal(element('focusRecover').disabled, true);
+  await canvas.showSubjects();
+  canvas.records.dependencies.push({ id: 'unsaved-handoff' });
+  canvas.persist();
+  const records = canvas.records;
+  element('focusResolveBackup').fire('click');
+  assert.equal(state.settingsOpened, 1);
+  assert.equal(canvas.records, records);
+  assert.equal(element('focusCanvas').value, 'architecture');
+  assert.equal(element('focusLoad').disabled, false);
+  assert.match(element('focusSettingsContext').textContent, /Architecture subject diagram/);
 });
 
 test('session restoration respects the visible tab and remembers the subject per account', async t => {

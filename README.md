@@ -15,15 +15,65 @@ npm start
 
 Open `http://localhost:3000`. Express serves the UI and API.
 
-After signing in with a facilitator-created Supabase account, choose **My team**
-and **Join / switch team**. Students can change teams themselves; account
+Use **Sign in / Profile** at the top right. After signing in with a
+facilitator-created Supabase account, set **My team** and **Update my team**.
+Students can change membership themselves; account
 registration still happens in Supabase and public signup remains disabled.
 Joining a team grants edit access to its workspace; switching removes previous
-memberships. **View team** only browses work and does not change membership.
+memberships. **View team**, only in Team diagrams, browses work without changing
+membership. **Design** always shows your own team's claim, not the browsed team.
+
+**Function**, between Design and Team diagrams, defaults to your own team.
+**Inspect function** on a selected team or subject block opens that exact block
+in Function, keeping its diagram context and edit permissions. Select an existing
+planned/built-in function or create a named six-C function. The same block,
+sockets, notes and results appear in Team diagrams: **Save block** applies
+fields to the draft; **Save team diagram** shares that same workspace.
+**Show in team diagram** or **Show in subject diagram** returns to the same
+selected block without copying. Subject inspection uses **Save subject diagram**;
+creation is available only for your own team and adds a planning block, not a Python source file.
+Information, claims and process-context blocks remain in the diagram.
+
+**Profile** contains your team's public GitHub repository setting and
+**Open repository**. Team members can update the shared setting with
+**Update team repository**; concurrent updates are conflict-checked. Existing
+registered URLs remain defaults until a setting is saved. This requires the
+additive [team-repositories migration](supabase/migrations/20261129_team_repositories.sql).
+
+In a function's **Implementation**, use **Find A4 analyses**, choose an analysis
+and **Link analysis**. Discovery recognises `A4/.../src/main.py` entry points and
+their sibling `results/**/result.json` files, including model-specific run
+folders. It does not inspect arbitrary Python helpers or run code.
+Committed runs populate automatically when linking; **Refresh from GitHub**
+updates the list. Timestamped runs are newest first, with undated runs labelled.
+**Preview JSON** inspects a run; **Use this result** fills its exact commit-pinned
+link into the existing sharing form. Confirm execution provenance and explicitly
+add/select the result; discovery never changes shared selections or histories.
+
+Discovery uses the public GitHub API without credentials, with explicit errors
+for private/unavailable repositories, rate limits and incomplete/oversized trees.
+Analysis links survive saves, backups, exports and planning copies, but
+team/subject copies stay independent. Changing the Profile repository does not
+retarget existing links. Developing code follows the branch; discovered result
+files are commit-pinned. The file snapshot does not prove which code ran.
+**Manual code link (other layouts)** retains the previous hyperlink workflow.
+
+**Settings**, after Subject diagrams, contains downloads/imports and backup
+controls. **Reload saved version** fetches the online shared version.
+**Restore local backup** loads this account's unsaved browser copy without saving
+it online; **Keep saved version** resolves a different backup without restoring
+it. Settings labels the team and subject being managed; open the subject first.
+Errors and backup-choice warnings remain beside the diagram with a Settings
+shortcut. Storage keys and permissions are unchanged.
+
+Facilitators can edit every team and subject diagram, even without team
+membership. Members edit only their own team and shared subjects. Both can view
+saved diagrams and export all diagrams. Account creation and facilitator
+assignment remain in Supabase, not an in-app administration panel.
 
 **Team diagrams** contains the viewed team's team-specific planning canvas, edited by
 its members or facilitators. **Subject diagrams** contains only five course-wide
-canvases in its **Canvas** selector: Architecture, Indoor / energy, Structure,
+canvases in its **Subject** selector: Architecture, Indoor / energy, Structure,
 Materials and Build. Any signed-in team member can edit a course canvas.
 BPMN editing/upload/mapping controls are hidden; existing BPMN XML and archived
 records remain in team saves, recovery and workspace downloads.
@@ -31,7 +81,7 @@ records remain in team saves, recovery and workspace downloads.
 Add a **Suggestion**
 with any six-C category, then name it, describe its sockets/notes and assign any
 team or **Assign my team** in its details. Suggestions remain non-executable
-proposals. Use **Save course canvas** to share edits, or **Save shared workspace**
+proposals. Use **Save subject diagram** to share edits, or **Save team diagram**
 for the separate team workspace. Each focus has conflict-checked revisions,
 explicit browser recovery and its own JSON download.
 
@@ -49,6 +99,18 @@ remain. Use commit-specific links for reviewed/used data. The app stores
 references, not file copies, and cannot freeze a mutable branch URL.
 Entries on team blocks do not automatically appear on subject blocks.
 
+JSON is the preferred result format. **Preview JSON** opens a read-only popup
+from retained results in Team diagrams, Subject diagrams or Function, and from
+receiver-response history. It shows recorded source/model/revision metadata,
+scalar summaries, record tables and expandable nested data. Warnings and null
+values remain visible; this is not verification or code execution. Close returns
+to the same selection. Historical previews use the response's result reference.
+Pretty view labels display limits; **Raw JSON** retains the complete original
+source text. Preview fetches only public HTTPS GitHub `.json` file links directly
+from the browser, without credentials or a server proxy, with a 2 MiB limit and
+15-second timeout. Other sources remain available through **Open exact result**.
+Fetched contents are transient and never saved into the diagram.
+
 On the solid information wire from provider to receiver, **Receiver review and
 use** records the receiving team and separate review/use outcomes against one
 exact result. Changes/clarifications require an explanation; **Used** requires
@@ -59,7 +121,7 @@ on a use-only entry does not erase an earlier review.
 
 These are workshop declarations, not authenticated approvals or proof of
 engineering correctness. Any member may edit the shared subject canvas, but
-other teams' workspaces remain read-only. Save with **Save course canvas** to
+other teams' workspaces remain read-only. Save with **Save subject diagram** to
 share changes; recovery, conflict checks, downloads and exports retain the new
 fields. Old canvases still load. Do not delete a block/connection whose embedded
 result/response history you want to keep. No database migration or Python-template
@@ -67,7 +129,7 @@ change is required. See the [workshop guide](WORKSHOP_GUIDE.md).
 
 ### Canvas exports and editing
 
-**Download all canvases** is available after sign-in on every tab. It downloads
+**Download all diagrams** is available after sign-in in **Settings**. It downloads
 one JSON file containing the latest saved workspace for every registered team
 and all five subject canvases, with team repository metadata, revisions, full
 records and archived BPMN XML. Canvases without a shared save are explicitly
@@ -169,7 +231,7 @@ for `IfcSlab`. In each filter, choose the actual property path corresponding to
 **Attributes > type** (not Element Type Attributes), enter the exact IFC class,
 and choose **Apply IFC filter**. Filtering makes no Speckle request.
 In each count block, choose
-**Calculate count**, then **Save shared workspace**. Count stays disabled until
+**Calculate count**, then **Save team diagram**. Count stays disabled until
 the IFC filter has captured a current collection; **Go to IFC filter** takes you
 to the required read/capture steps. Errors appear in the inspector as well as
 the workspace feedback.

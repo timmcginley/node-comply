@@ -32,7 +32,7 @@ test('focus canvases and self-service membership enforce database permissions, i
       grant usage on schema auth, public to anon, authenticated;
       grant execute on function auth.uid() to anon, authenticated;
     `);
-    for (const file of ['20261026_workspace.sql', '20261102_focus_canvases.sql']) {
+    for (const file of ['20261026_workspace.sql', '20261102_focus_canvases.sql', '20261129_remove_arc04.sql', '20261129_remove_str27.sql']) {
       await db.exec(await readFile(new URL(`./migrations/${file}`, import.meta.url), 'utf8'));
     }
     await db.query('insert into auth.users values ($1),($2),($3)', [alice, bob, facilitator]);
@@ -55,6 +55,8 @@ test('focus canvases and self-service membership enforce database permissions, i
     await t.test('accounts choose existing teams for themselves without direct membership or facilitator writes', async () => {
       await role(alice, async () => {
         await assert.rejects(choose('UNKNOWN'), /existing team/);
+        await assert.rejects(choose('ARC-04'), /existing team/);
+        await assert.rejects(choose('STR-27'), /existing team/);
         assert.equal((await choose('ARC-01')).rows[0].team, 'ARC-01');
         await choose('ARC-01');
         assert.deepEqual((await db.query('select * from public.team_memberships')).rows, [{ user_id: alice, team_id: 'ARC-01' }]);

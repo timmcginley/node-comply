@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { supabaseConfig } from './supabase-config.js';
 import { speckleConfig } from './server-config.js';
+import { inspectGithubAnalyses } from './github-analysis-server.js';
+import { githubRepositoryUrl } from './src/github-analysis-data.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -39,6 +41,18 @@ app.get('/api/teams', async (_req, res, next) => {
   try { res.json(await getTeams()); } catch (error) { next(error); }
 });
 
+app.get('/api/github/analyses', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    githubRepositoryUrl(req.query.repository);
+  } catch (error) { return res.status(400).json({ error: error.message }); }
+  try { res.json(await inspectGithubAnalyses(req.query.repository)); }
+  catch (error) {
+    console.error('GitHub analysis discovery failed:', error);
+    res.status(502).json({ error: `Unable to discover A4 analyses: ${error.message}` });
+  }
+});
+
 app.get('/api/diagram/:teamId/:kind', async (req, res, next) => {
   try {
     const { teamId, kind } = req.params;
@@ -67,11 +81,15 @@ app.get('/api/design/:teamId', async (req, res) => {
 
   const team = teams.find(item => item.id === req.params.teamId);
   if (!team) return res.status(404).json({ error: 'Team not found.' });
-  const cached = designCache.get(team.id);
+  let repositoryUrl;
+  try { repositoryUrl = githubRepositoryUrl(req.query.repository || team.repositoryUrl); }
+  catch (error) { return res.status(422).json({ error: error.message }); }
+  const cacheKey = `${team.id}:${repositoryUrl}`;
+  const cached = designCache.get(cacheKey);
   if (cached && req.query.refresh !== '1') return res.json({ ...cached, cached: true });
 
   try {
-    const repository = new URL(team.repositoryUrl);
+    const repository = new URL(repositoryUrl);
     if (repository.hostname !== 'github.com') {
       return res.status(422).json({ error: 'The configured repository is not hosted on GitHub.' });
     }
@@ -121,7 +139,10 @@ app.get('/api/design/:teamId', async (req, res) => {
       branch,
       markdown: Buffer.from(file.content, 'base64').toString('utf8')
     };
-    designCache.set(team.id, result);
+    for (const key of designCache.keys()) {
+      if (key.startsWith(`${team.id}:`)) designCache.delete(key);
+    }
+    designCache.set(cacheKey, result);
     res.json({ ...result, cached: false });
   } catch (error) {
     console.error(`Unable to load README for ${team.id}:`, error);

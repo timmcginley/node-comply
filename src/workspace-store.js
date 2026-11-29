@@ -1,5 +1,7 @@
 import { restoreWorkshop } from './workshop-data.js';
 import { validateHandoffs } from './handoff-data.js';
+import { implementationUrl } from './implementation-data.js';
+import { githubRepositoryUrl, validateAnalysisLink } from './github-analysis-data.js';
 
 export function workspacePayload(teamId, records, diagrams) {
   return validateWorkspace({
@@ -16,6 +18,10 @@ export function validateWorkspace(payload, teamId) {
     if (!Array.isArray(payload.records[key])) throw new Error(`Invalid workspace collection: ${key}.`);
   }
   validateHandoffs(payload.records);
+  for (const node of payload.records.toolbenchNodes) {
+    if (node.implementationUrl !== undefined) implementationUrl(node.implementationUrl);
+    if (node.analysisLink !== undefined) validateAnalysisLink(node.analysisLink);
+  }
   for (const kind of ['general', 'scoped']) {
     const xml = payload.diagrams[kind];
     if (xml !== null && (typeof xml !== 'string' || !xml.trim())) {
@@ -51,6 +57,24 @@ export function importWorkspace(imported, teamId, currentDiagrams) {
 
 export function createWorkspaceRepository(client) {
   return {
+    async teamRepositories() {
+      const { data, error } = await client.from('team_repositories').select('team_id,repository_url,revision');
+      if (error) throw new Error(`Unable to load repository settings: ${error.message}. Apply the team-repositories migration.`);
+      for (const row of data) githubRepositoryUrl(row.repository_url);
+      return data;
+    },
+    async saveTeamRepository(teamId, revision, url) {
+      const repositoryUrl = githubRepositoryUrl(url);
+      const { data, error } = await client.rpc('save_team_repository', {
+        p_team_id: teamId, p_expected_revision: revision, p_repository_url: repositoryUrl
+      });
+      if (error) throw new Error(`Repository was not updated: ${error.message}. Refresh repository settings in Profile before retrying.`);
+      const saved = Array.isArray(data) ? data[0] : data;
+      if (!saved || saved.team_id !== teamId || saved.repository_url !== repositoryUrl || saved.revision !== revision + 1) {
+        throw new Error('The server did not confirm the repository update. Refresh Profile before retrying.');
+      }
+      return saved;
+    },
     async chooseTeam(teamId) {
       const { data, error } = await client.rpc('choose_team', { p_team_id: teamId });
       if (error) throw new Error(`Team membership was not changed: ${error.message}. Check the self-service membership migration.`);

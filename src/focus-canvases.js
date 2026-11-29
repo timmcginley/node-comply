@@ -65,12 +65,12 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     dirty = true;
     try {
       retain();
-      message(`${name()} has unsaved edits. Browser recovery updated; save the course canvas to share them.`);
-    } catch (error) { message(`Browser recovery failed: ${error.message}. Download the canvas before leaving.`, true); }
+      message(`${name()} has unsaved changes. Local backup updated; Save subject diagram to share them.`);
+    } catch (error) { message(`Local backup failed: ${error.message}. Download the subject diagram in Settings before leaving.`, true); }
     update();
   }
   function mayLeave() {
-    return !dirty || window.confirm('This course canvas has unsaved edits. Continue with the draft only in browser recovery? Download first if recovery failed.');
+    return !dirty || window.confirm('This subject diagram has unsaved changes. Keep them only in this browser and continue? Download in Settings first if local backup failed.');
   }
   async function run(action) {
     if (busy) return;
@@ -90,10 +90,10 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
       dirty = false;
       recoveryPending = false;
       reset();
-      message('Sign in to view the course-wide canvases, then join a team to edit.');
+      message('Sign in through Profile to view subject diagrams, then set your team to edit.');
       return;
     }
-    message(`Loading ${name()} course canvas...`);
+    message(`Loading ${name()} saved subject diagram...`);
     const saved = await repository.load(focusId);
     if (!valid()) return;
     records = restoreWorkshop(saved?.payload.records || {});
@@ -102,12 +102,12 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     blocked = false;
     recoveryPending = false;
     reset();
-    message(`${name()}: ${saved ? `shared revision ${revision}` : 'no shared revision yet'}. ${canAccess() ? 'Edits are shared only after saving.' : 'Join a team to edit.'}`);
+    message(`${name()}: ${saved ? `saved version ${revision}` : 'no saved version yet'}. ${canAccess() ? 'Changes are shared only after saving.' : 'Set My team in Profile to edit.'}`);
     try {
       const draft = recovery();
       recoveryPending = !!draft && !sameWorkspace(draft.payload, payload());
       if (recoveryPending) message('A different local backup exists. In Settings, choose Restore local backup or Keep saved version before editing. You can download the backup there first.');
-    } catch (error) { message(`Canvas loaded, but recovery could not be read: ${error.message}. Recovery is unchanged.`, true); }
+    } catch (error) { message(`Diagram loaded, but local backup could not be read: ${error.message}. Backup is unchanged. See Settings.`, true); }
   }
   async function switchTo(next) {
     if (busy || isTransitioning()) return false;
@@ -153,15 +153,15 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     run(async valid => {
       const document = payload();
       try { retain(); }
-      catch (error) { message(`Browser recovery failed: ${error.message}. Attempting shared save; keep this page open.`, true); }
+      catch (error) { message(`Local backup failed: ${error.message}. Attempting online save; keep this page open.`, true); }
       try {
         const saved = await repository.save(focusId, revision, document);
         if (!valid()) return;
         revision = saved.revision;
         dirty = false;
-        message(`Saved ${name()} course canvas revision ${revision}.`);
+        message(`Saved ${name()} subject diagram version ${revision}.`);
         try { retain(); }
-        catch (error) { message(`Revision ${revision} WAS saved, but browser recovery failed: ${error.message}. Download a backup.`, true); }
+        catch (error) { message(`Version ${revision} WAS saved, but local backup failed: ${error.message}. Download in Settings.`, true); }
       } catch (error) {
         if (valid() && error instanceof WorkspaceConflict) blocked = true;
         throw error;
@@ -182,7 +182,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
   $('focusDownloadRecovery').addEventListener('click', () => {
     try {
       const draft = recovery();
-      if (!draft) throw new Error('No recovery draft exists for this account and focus area.');
+      if (!draft) throw new Error('No local backup exists for this account and subject.');
       download(draft.payload, 'canvas-recovery');
     } catch (error) { message(error.message, true); }
   });
@@ -190,8 +190,8 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     if (!canAccess() || revision === null || busy || isTransitioning()) return;
     try {
       const draft = recovery();
-      if (!draft) throw new Error('No recovery draft exists for this account and focus area.');
-      if (!window.confirm(`Replace the displayed ${name()} canvas with this unsaved draft? Review it before saving over shared revision ${revision}.`)) return;
+      if (!draft) throw new Error('No local backup exists for this account and subject.');
+      if (!window.confirm(`Replace the displayed ${name()} diagram with its local backup? Review it before saving over online version ${revision}.`)) return;
       records = restoreWorkshop(draft.payload.records);
       recoveryPending = false;
       blocked = false;
@@ -200,7 +200,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
     } catch (error) { message(error.message, true); }
   });
   $('focusKeep').addEventListener('click', () => {
-    if (!window.confirm('Use the loaded canvas? Your next edit will replace its browser recovery draft. Download that recovery first if needed.')) return;
+    if (!window.confirm('Keep the saved version? Your next change will replace its local backup. Download the backup in Settings first if needed.')) return;
     recoveryPending = false;
     message('Using the loaded canvas. Nothing has been saved.');
     update();
@@ -210,6 +210,7 @@ export function mountFocusCanvases({ container, settingsContainer = container, o
   });
   return {
     get active() { return !!focusId; },
+    get title() { return name(); },
     get records() { return records; },
     canEdit, persist, mayLeave, update,
     setClient(client) { repository = createFocusRepository(client); },

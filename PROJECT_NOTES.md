@@ -1,6 +1,168 @@
 # node-comply Project Notes
 
-Last updated: 23 November 2026.
+Last updated: 29 November 2026.
+
+## Profile repositories and A4 analysis linking (29 November)
+
+- Moved Open repository into Profile and added a shared team repository setting.
+  An additive table/RPC enforces member/facilitator authorization, authenticated
+  reads, no direct writes, server-derived authorship and revision conflicts.
+  Registry URLs are defaults; signed-in Design, discovery, links and export
+  metadata use saved overrides. Existing block/result references are not
+  silently retargeted. Hosted SQL remains pending.
+- Functions are created normally, then linked to an analysis entry module at
+  `A4/.../src/main.py`. Its sibling `results/**/result.json` files are discovered
+  on linking/Refresh, sorted by timestamped run folder; undated runs are labelled.
+  Results populate a transient chooser, not shared declarations. Use this result
+  fills the pinned file link into the existing form; execution metadata remains
+  manual and readiness starts unchecked. Sharing/selection stays explicit.
+- The API resolves the default branch to a commit before listing files; result
+  URLs pin that commit, not the Git tree SHA. This identifies a file snapshot,
+  not the code/model/settings used to execute it. No Python parsing/execution,
+  GitHub credentials, result uploads or template changes. Manual hyperlinks
+  remain available for non-template layouts; A4A-only folders are not scanned.
+- Discovery rejects incomplete trees, rate/access errors and oversized listings;
+  requests/responses and analysis/result counts are bounded. New links round-trip
+  in both canvas scopes. Account resets abort discovery and clear transient
+  caches, guarding against late responses.
+- Validation: 48 focused tests and production build passed, with the existing
+  bundle warning. Real public API discovery found MAT-35's entry point/result;
+  production API rejected non-GitHub targets with HTTP 400. A full-app local
+  fixture verified Profile save/reload, normal function creation, linking,
+  automatic run population without changing shared selection, real BLD-42 JSON
+  preview, explicit provenance/readiness/share/save, retained old results,
+  read-only inspection, 390px Profile layout and sign-out hiding. Authentication
+  and persistence were synthetic; no hosted student records were touched.
+  Browser checks caught/fixed helper scope, uncached rendering and the
+  Implementation panel closing immediately after linking.
+- No commit, push, hosted SQL or deployment. The temporary fixture is removed
+  after validation.
+
+## Read-only JSON result preview (29 November)
+
+- Added Preview JSON to retained shared results and historical receiver
+  responses, including read-only inspectors and Function. History resolves
+  the exchange's snapshotted metadata rather than the current provider result.
+- The Profile-style native dialog shows recorded source/model/revision/settings,
+  description, scalar values, record tables, expandable data and original raw
+  text. Warnings, incompleteness and null values are not recast as success/zero.
+  Pretty rendering limits are labelled: 50 entries, six nested levels; tables
+  with more than 40 columns fall back to expandable records.
+- Fetches public HTTPS GitHub blob/raw JSON links directly in the browser,
+  omitting credentials and referrers, rejecting redirects, and enforcing a
+  2 MiB byte limit, valid UTF-8/JSON and a 15-second timeout. Full commit links
+  are distinguished from mutable branch/tag links. No proxy, execution,
+  file editing, automatic fetching, persistence or database/template changes.
+- Closing/account changes clear fetched content and abort pending requests;
+  generation guards prevent stale responses from replacing a reopened preview.
+- Validation: 11 focused tests and production build passed (existing bundle
+  warning remains). Module-mounted synthetic browser checks used real committed
+  MAT-35 and BLD-42 JSON, verifying summaries/tables, warnings/nulls, raw view,
+  read-only buttons, historical references, Close/focus/selection retention and
+  390px layout. Fixed nested-object overflow found by that mobile check.
+  Mocked fetches verified visible invalid/unavailable/oversized/unsupported and
+  timeout errors, late-response isolation, cleanup and unchanged records.
+  Native Escape cancellation could not be exercised by the embedded browser,
+  including with an otherwise empty native dialog; Close was verified.
+  No hosted student data changes, commit, push or deployment.
+
+## Removing STR-27 (29 November)
+
+- Removed STR-27 from the app registry, leaving 19 teams after ARC-04's removal.
+- Added its own additive database removal migration with the same foreign-key
+  safeguards: referenced memberships, workspaces/history and accounts are not
+  deleted. Historical exports remain unchanged.
+- Hosted removal still requires applying the migration and deploying the app.
+- Validation: 22 database tests passed, including the 19-team registry match,
+  rejected STR-27 membership selection and safe removal of unreferenced teams.
+
+## Removing ARC-04 (29 November)
+
+- Removed the unconfigured ARC-04 entry from the app team registry, leaving
+  20 teams for browsing, membership selection and block assignment.
+- Added an additive database migration to remove the same team row. It refuses
+  removal if memberships or saved workspace/history reference ARC-04; it never
+  deletes those records or accounts. Original migrations and historical exports
+  remain unchanged.
+- Hosted SQL and deployment have not been performed. Apply the new migration
+  and deploy the updated registry for the hosted system to reflect this removal.
+- Validation: 22 database tests passed, including registry parity, rejection of
+  ARC-04 membership selection and safe refusal to delete referenced data.
+
+## Function view and implementation hyperlinks (29 November)
+
+- Added Function between Design and Team diagrams. Opening it directly uses the
+  account's own team. Inspect function on any selected team or subject function
+  opens the exact source block, retaining its scope, permissions and draft.
+  It selects existing planned
+  or built-in function blocks and creates named six-C planning blocks directly
+  in that team's records. Creating a block does not generate Python.
+- Reuses the mounted block inspector, with the diagram/tray hidden in this view.
+  There is no copied record, new collection or independent save. Sockets, notes,
+  implementation links and shared results are edited on the same source block.
+  Show in team/subject diagram returns with that block selected.
+- Function's Save team diagram uses the existing conflict/recovery save path.
+  Switching from another team or subject respects existing draft-departure
+  guards; Settings still manages the same team's backups. Missing membership
+  disables function creation. Explicit inspection can view another team's block
+  read-only; creation remains own-team only. Subject inspection uses the subject's
+  existing save and backup controls, including its errors and recovery notices.
+- Added Implementation hyperlinks on team and subject blocks. HTTPS GitHub
+  repository/folder/file URLs are validated and exported; branch URLs follow
+  development, commit URLs pin it. Links copy with planning blocks but remain
+  independently editable. No automatic team/subject synchronisation, fetching,
+  preview or execution. Shared-result code revisions are unchanged.
+- Shortened the Design introduction to the agreed two sentences. Updated
+  workshop guidance and README. The Python template and database are unchanged.
+- Validation: 52 targeted tests and the production build passed (existing
+  bundle-size warning remains). Synthetic local-browser checks covered own-team
+  selection, function creation without duplicate blocks, editing sockets/notes,
+  GitHub-link persistence, shared results, team/function navigation using the
+  same ID, team-side changes reflected in Function, save/reload, cancelled
+  subject departure, signed-out hiding/disabled creation and 390px layout.
+  Authentication/storage were mocked; no hosted student data changed. No commit,
+  push or deployment performed.
+
+This supersedes the earlier statement that implementation hyperlinks remain
+subsequent work. Canvas expansion remains separate.
+
+Inspect-function follow-up validation: 11 focused tests and production build
+passed (existing bundle warning remains). Synthetic browser checks verified
+exact team/subject selection and return, retained unsaved edits, source-specific
+saves without changing the other scope, read-only inspection, own-team defaults,
+cancelled subject departure, recovery notices and account-change reset.
+No hosted data changes, commit, push or deployment.
+
+## Profile, diagram context and Settings (27 November)
+
+- Profile/sign-in is a top-right button opening a dialog containing authentication,
+  My team membership and role information. Viewing a team is separate from
+  changing membership; the View team selector and repository link now live only
+  in Team diagrams.
+- Design uses the signed-in account's own team, independently of the browsed
+  diagram. Bringing its claim into Team diagrams loads that own-team diagram
+  first, respecting draft-departure and recovery guards. Without membership,
+  Design directs the user to Profile rather than choosing an arbitrary team.
+- Settings follows Subject diagrams and contains online reload, local-backup
+  restore/keep/download, imports and team/subject/course exports. It explicitly
+  identifies which diagram the actions concern. Opening Settings preserves the
+  active subject draft; subject backup controls require a loaded subject.
+- Student-facing controls use Save team diagram, Save subject diagram,
+  Reload saved version, Restore local backup and Keep saved version. Workspace
+  remains an internal payload concept; local backups are not online saves.
+  Essential errors and different-backup notices stay beside the diagram with a
+  Settings shortcut. Existing storage keys, JSON formats and permissions remain.
+- Facilitators still edit every team and subject, without needing membership.
+  Members edit their team and shared subjects; both can view saved diagrams
+  and export them. Role/account administration remains in Supabase.
+- Canvas expansion and the separately agreed GitHub implementation hyperlinks
+  remain subsequent work; this change reorganises controls, not execution.
+- Validation: 48 targeted tests and the production build passed (existing
+  bundle-size warning remains). Synthetic browser checks covered Profile
+  opening/closing and role/team display, contextual team selection, independent
+  own-team Design and claim planning, read-only other-team browsing, Settings
+  preserving a subject draft, backup-choice shortcut/restore and 390px dialog
+  layout. No real accounts or hosted data were changed. No commit or deployment.
 
 ## Week 12 result handoffs (23 November)
 

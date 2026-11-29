@@ -4,12 +4,13 @@ import { REVIEW_STATES, USE_STATES } from './handoff-data.js';
 const option = (value, label, selected) => `<option value="${html(value)}" ${value === selected ? 'selected' : ''}>${html(label)}</option>`;
 const link = (url, label) => `<a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`;
 
-function resultDescription(result) {
+function resultDescription(result, exchangeId = '') {
   return `<p><strong>${html(result.title)}</strong> - ${html(result.providerTeamId)}<br>
     ${link(result.url, 'Open exact result')}<br>
     Model/version: ${html(result.model)}<br>Code revision: ${html(result.codeRevision)}<br>
     Settings: ${html(result.settings)}</p><p>${html(result.description)}</p>
-    <p>${result.readyForReview ? 'Ready for review' : 'Not ready for review'} - recorded ${html(result.createdAt)}</p>`;
+    <p>${result.readyForReview ? 'Ready for review' : 'Not ready for review'} - recorded ${html(result.createdAt)}</p>
+    <button class="button" data-tb-preview-result="${html(result.id)}" ${exchangeId ? `data-tb-preview-exchange="${html(exchangeId)}"` : ''}>Preview JSON</button>`;
 }
 
 export function sharedResultDetails(node, { canEdit, providerTeamId }) {
@@ -66,9 +67,9 @@ export function exchangeDetails(wire, records, { canEdit, teams, ownTeam }) {
       <label>What it enabled, transformations, assumptions or blocker<textarea name="useNote"></textarea></label>
       <button class="button primary">Record response against this result</button>
     </fieldset></form>` : '<p>The providing block needs a result marked ready for review. Select it and open Shared results first.</p>'}
-    <p>New responses are added below; changing the provider's selected result does not replace earlier responses. Save the course canvas to share changes.</p>
+    <p>New responses are added below; changing the provider's selected result does not replace earlier responses. Save subject diagram to share changes.</p>
     ${[...exchanges].reverse().map(exchange => `<details><summary>${html(exchange.receiverTeamId)}: ${html(exchange.reviewStatus)} / ${html(exchange.useStatus)}</summary>
-      ${resultDescription(exchange.result)}
+      ${resultDescription(exchange.result, exchange.id)}
       <p>Receiver: ${html(exchange.receiverTeamId)}<br>Response recorded: ${html(exchange.createdAt)}</p>
       <p><strong>Review: ${html(exchange.reviewStatus)}</strong><br>${html(exchange.reviewNote)}</p>
       <p><strong>Use: ${html(exchange.useStatus)}</strong><br>${html(exchange.useNote)}</p>

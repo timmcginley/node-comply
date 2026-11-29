@@ -5,10 +5,64 @@ Start with small functions that run, then improve them through feedback.
 
 ## Student tasks
 
+### Find your way around
+
+- **Profile** (top right): sign in/out and set **My team**, which controls your
+  membership and edit permissions. Configure your team's shared public GitHub
+  repository here; browsing another team does not change this setting.
+- **Design**: your own team's claim, regardless of which team you are viewing.
+- **Function**: select, edit or create one of your own team's functions.
+  It edits the same block as Team diagrams, not a separate copy.
+  **Save block** applies the fields; **Save team diagram** shares them online.
+- **Team diagrams**: your team's analysis steps. **View team** browses another
+  team without changing membership; other teams are read-only unless you are a
+  facilitator. Use **Save team diagram** to share changes.
+- **Subject diagrams**: reusable contributions across teams. Choose **Subject**
+  and use **Save subject diagram** to share changes.
+- **Settings**: downloads/imports, **Reload saved version**, and local backups.
+  A saved version is shared online; a local backup is retained only for your
+  account in this browser. **Restore local backup** does not save online.
+  **Keep saved version** resolves a different backup without restoring it.
+  Settings identifies the team and subject being managed; open the desired
+  subject first. Save/error warnings remain beside the diagrams.
+
 ## Week 11: develop your team's tool
 
 Work in **Team diagrams**. You do not need to copy your blocks into a subject
 canvas or find a recipient for every internal function.
+
+To work on one step, open **Function**, choose a function or enter a name and
+six-C purpose to **Create function**. Define its Needs/Produces sockets and
+purpose in Notes. **Show in team diagram** shows how it connects to other steps;
+**Inspect function** on a selected team or subject block opens that exact block
+in Function. Its team/subject context and permissions stay the same; use
+**Show in team diagram** or **Show in subject diagram** to return with it selected.
+Subject edits use **Save subject diagram**. Opening Function directly defaults
+to your own team.
+Creating a function creates a planning block, not a Python file.
+
+In **Profile**, confirm your team's public repository or enter its URL and click
+**Update team repository**. The setting is shared with your teammates, not
+personal; **Refresh repository settings** reads their latest changes.
+
+Create functions normally, then open **Implementation** -> **Find A4 analyses**.
+Choose the analysis folder and **Link analysis**. Its `src/main.py` is the entry
+point; its committed `results/**/result.json` runs appear automatically. Discovery
+is based on the template layout, not every Python helper or a guarantee that the
+code works. **Open code on GitHub** follows the developing branch.
+
+Use **Refresh from GitHub** after committing another run. Preview any available
+JSON before reuse; timestamped run folders are newest first. **Use this result**
+fills the exact file link into **Add an identified result**, leaving readiness
+unchecked and execution provenance for you to confirm. It does not share
+automatically. Only committed results are discoverable; ignored/local files are
+not uploaded or fetched.
+
+Team and subject links stay independent. Changing your Profile repository does
+not silently relink existing blocks or alter shared results and receiver
+histories. For a non-template layout, use **Manual code link (other layouts)**.
+Private repositories are not supported; no GitHub credentials or Python
+execution are involved.
 
 ### 11.1 Find who needs your analysis
 
@@ -105,7 +159,7 @@ from your agreements without requiring you to rewrite the whole tool.
 Not every canvas block needs code: some describe decisions or manual activities.
 Reuse existing analyses or functions where useful.
 
-**Before the checkpoint:** save with **Save shared workspace**. Moving blocks
+**Before the checkpoint:** save with **Save team diagram**. Moving blocks
 or clicking **Save block** does not save the workspace to the shared database.
 
 ## Week 12: connect tools and exchange results
@@ -120,7 +174,8 @@ This is navigation, not a synchronised copy of the team's internal blocks.
 ### 12.1 Share an identified result
 
 Run the tested code on the agreed model and share one selected result, such as
-the starter's `result.json`, through your repository. Record alongside it:
+the starter's `result.json`, through your repository. Prefer JSON so other teams
+can inspect and reuse the data. Record alongside it:
 
 - The model and version.
 - The code revision and settings.
@@ -137,7 +192,28 @@ Use a commit-specific link for reviewed or used data: branch links can change.
 The app records links and descriptions, not copies of result files.
 For another delivery, add a new entry rather than replace the previous one.
 Team-canvas result entries are not automatically copied to the subject canvas.
-Click **Save course canvas** to share.
+Click **Save subject diagram** to share.
+
+#### Preview a result before reuse
+
+Open a retained result entry and click **Preview JSON**. The popup is also
+available when inspecting a function or another team's read-only diagram, and
+on historical receiver responses. Closing it keeps the same block/connection
+selected; previewing does not edit or save anything.
+
+**Pretty** shows labelled values, tables and expandable objects. Check the
+source, model/version, revision, units, warnings and limitations before using
+the data. Null means null, not zero, and a preview does not certify correctness.
+Pretty view shows at most 50 entries per structure and six nested levels, with
+explicit notices where limited. **Raw JSON** shows the complete original text.
+
+Use a public HTTPS GitHub `.json` file link (regular file or raw link).
+The browser fetches it without credentials or a server proxy; private files
+are not supported. Files must be at most 2 MiB and load within 15 seconds.
+For other sources or larger files, use **Open exact result**.
+Historical responses preview their recorded reference, not the provider's newer
+selection. A branch/tag link can still change its file contents; use a full
+commit link for reviewed results.
 
 ### 12.2 Ask the receiving team to review it
 
@@ -155,7 +231,7 @@ Connect the provider's **Produces** socket to the receiver's **Needs** socket.
 Select that information connection and open **Receiver review and use**.
 Choose the exact result and receiving team, select the review outcome and add
 an explanation (required for **Needs changes** or **Need clarified**).
-Click **Record response against this result**, then **Save course canvas**.
+Click **Record response against this result**, then **Save subject diagram**.
 Responses belong on the shared subject canvas so the receiver does not need
 permission to edit the provider's team workspace. They are workshop declarations,
 not authenticated approvals.
@@ -188,7 +264,7 @@ why rather than claiming successful use.
 
 Put this reflection, including transformations and assumptions, in
 **What it enabled, transformations, assumptions or blocker**.
-Click **Record response against this result**, then **Save course canvas**.
+Click **Record response against this result**, then **Save subject diagram**.
 Each response retains its result reference and metadata even when the provider
 selects a newer result. Copy/paste copies plans, not deliveries or review/use
 history; avoid deleting blocks or connections whose history you need to keep.

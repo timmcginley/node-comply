@@ -5,6 +5,120 @@ Record meaningful changes, decisions and validation here, newest first.
 guide. Entries distinguish implemented behaviour from future direction; they
 do not imply a deployment or release.
 
+## 2026-11-29
+
+### Connect functions to A4 analyses
+
+- Added shared, member-editable GitHub repository settings in Profile, with
+  conflict-checked database updates; moved Open repository there. Saved
+  overrides are used by signed-in repository/Design/discovery/export consumers.
+- Functions can link to template-shaped A4 analysis entry points. Committed
+  sibling JSON runs populate a chooser, with Preview JSON and an explicit
+  Use this result sharing step. Discovery does not execute Python, infer run
+  provenance, mark readiness or replace shared selections/receiver histories.
+- Result files are commit-pinned; code follows the branch. Existing links
+  remain independent when the Profile repository changes. Manual hyperlinks
+  are retained for other layouts.
+- Added bounded public GitHub discovery with visible failures and account-safe
+  transient caches, plus the additive team-repositories migration and guidance.
+- Validation: 48 focused tests/build passed; real MAT-35 API discovery and
+  synthetic full-app browser checks covered persistence, normal creation,
+  linking/results, explicit sharing, retained records, read-only/mobile and
+  sign-out behavior. Existing bundle warning remains. Hosted SQL/deployment
+  are pending; no student data changed.
+
+### Preview shared JSON results
+
+- Added a read-only Preview JSON popup on retained results and receiver history,
+  including other teams' read-only blocks and Function inspection. Historical
+  previews retain the original response reference rather than a newer delivery.
+- Shows source metadata, labelled summaries, tables, expandable data and original
+  raw text, preserving warnings and nulls. Display limits are explicit.
+- Public HTTPS GitHub JSON only, fetched directly without credentials or a
+  server proxy; 2 MiB and 15-second limits. Errors are visible. Closing/account
+  changes clear content and abort requests; stale responses are ignored.
+- Updated result-sharing guidance. No execution, result editing, diagram-data
+  changes, database migration or template changes.
+- Validation: 11 focused tests and production build passed; existing bundle
+  warning remains. Synthetic browser checks used committed MAT-35/BLD-42 files
+  and mocked failures, covering read-only/history previews, warnings/nulls,
+  raw view, close/selection retention, mobile layout and stale-request cleanup.
+  No hosted saves, commit, push or deployment.
+
+### Remove STR-27
+
+- Removed STR-27 from the app registry, leaving 19 teams. Added a separate
+  database migration that refuses to delete a team with referenced participant
+  data; accounts and historical diagrams/exports remain untouched.
+- Updated setup guidance and tests. Hosted SQL and deployment remain pending.
+- Validation: 22 database tests passed, including registry parity and rejection
+  of STR-27 selection without deleting referenced participant data.
+
+### Remove the unconfigured ARC-04 team
+
+- Removed ARC-04 from the public app registry. Added a database removal migration
+  that fails safely if participant data references that team; no cascading
+  deletion, account deletion or rewriting of historical diagrams/exports.
+- Updated database tests and setup instructions. Hosted SQL and deployment
+  remain pending.
+- Validation: 22 database tests passed, including the 20-team registry match,
+  rejected ARC-04 selection and preservation of referenced participant data.
+
+### Focus on one team function and link its implementation
+
+- Added Function between Design and Team diagrams, using the account's own
+  team. Select/edit existing functions or create a named six-C planning block.
+- Reused the existing block inspector and team records: no duplicate blocks or
+  separate save. Inspect function / Show in team diagram preserve block identity.
+  Existing permissions, local backups, draft guards and conflict saves apply.
+- Added validated HTTPS GitHub implementation links on team and subject blocks,
+  with Open code on GitHub. Branch/commit links are explicit; no fetching,
+  execution or automatic result-revision updates. Planning copies preserve
+  links without synchronising the source and destination.
+- Shortened the Design introduction and updated README/workshop/project notes.
+  No database migration or Python-template changes.
+- Validation: 52 targeted tests and production build passed; existing bundle
+  warning remains. Synthetic browser checks covered own-team navigation,
+  creation and two-way editing of the same block, code links/results, save/reload,
+  draft guards, signed-out restrictions and mobile layout. No hosted saves,
+  commit, push or deployment performed.
+
+### Inspect functions from either diagram
+
+- Inspect function on a selected team or subject function opens the exact block
+  in Function, with its existing scope and permissions, not a matching/copy block.
+- Return to the source diagram with the same block selected. Subject inspection
+  uses subject saving, errors and recovery notices; other teams remain read-only
+  for members. Opening Function directly still defaults to your own team.
+- Validation: 11 focused tests and production build passed (existing bundle
+  warning remains). Synthetic browser checks verified exact team/subject
+  selection, unsaved edits, source-specific saves, read-only inspection,
+  own-team defaults, cancelled departure, backup notices and sign-out reset.
+  No hosted data changes, commit, push or deployment.
+
+## 2026-11-27
+
+### Separate identity, diagram context and backup settings
+
+- Added top-right Sign in/Profile dialog for authentication, My team membership
+  and role information. Team browsing is contextual to Team diagrams.
+- Design stays tied to the account's own team; planning its claim opens that
+  team's diagram even when another team was being viewed.
+- Added Settings after Subject diagrams for online reload, local backup
+  restore/keep/download, imports and exports. Settings retains the active
+  subject draft and labels its team/subject context. Essential save/errors and
+  backup-choice notices remain beside diagrams.
+- Simplified control names to Save team/subject diagram, Reload saved version,
+  Restore local backup and Keep saved version. Updated student guidance.
+- Preserved facilitator capabilities, membership permissions, storage keys and
+  payload formats. Canvas expansion and implementation hyperlinks are not part
+  of this cleanup.
+- Validation: 48 targeted tests and production build passed; existing bundle
+  warning remains. Synthetic browser checks covered Profile, contextual
+  browsing, own-team Design/claim planning, Settings draft preservation,
+  local-backup resolution/restore, read-only access and mobile dialog layout.
+  No hosted saves, commit, push or deployment performed.
+
 ## 2026-11-23
 
 ### Week 12: team navigation, identified results and receiver responses

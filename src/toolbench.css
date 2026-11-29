@@ -89,6 +89,12 @@
 #tbEmpty[hidden] { display: none; }
 #tbFeedback { font-size: 13px; min-height: 32px; color: #526575; }
 .tb-page :focus-visible { outline: 3px solid #bc6b16; outline-offset: 2px; }
+.function-view .tb-toolbar, .function-view .tb-tray, .function-view .tb-stage { display: none; }
+.function-view .tb-layout { display: block; height: auto; max-width: 900px; margin: auto; }
+.function-view .tb-inspector { border: 0; max-height: none; overflow: visible; }
+.function-view .tb-speckle { max-width: 900px; margin: 0 auto 12px; }
+.function-view [data-tb-open-function] { display: none; }
+#functionWorkspaceFeedback.error { color: #963b19; }
 @media (max-width: 1100px) { .tb-layout { grid-template-columns: 150px minmax(0, 1fr); height: auto; } .tb-stage { height: 570px; } .tb-inspector { grid-column: 1 / -1; max-height: 430px; border-top: 1px solid var(--line); border-left: 0; } }
 @media (max-width: 650px) { .tb-page { padding: 12px; } .tb-layout { grid-template-columns: minmax(0, 1fr); } .tb-tray { max-height: 210px; border-right: 0; border-bottom: 1px solid var(--line); } .tb-stage { height: 430px; } .tb-inspector { max-height: none; } }
 @media (max-width: 650px) { .tabs { height: auto; min-height: 48px; flex-wrap: wrap; padding: 8px 12px; gap: 6px; } .tab { min-height: 38px; } }
