@@ -7,6 +7,19 @@ do not imply a deployment or release.
 
 ## 2026-11-30
 
+### GitHub workshop rate-limit handling
+
+- Added optional server-only `GITHUB_TOKEN` support shared by Design and A4,
+  retaining public-repository-only reads and refusing credential redirects.
+- Shared bounded 60-second caching and concurrent request coalescing reduce
+  GitHub calls. Rate-limit errors report reset/Retry-After times and suppress
+  repeated upstream requests during cooldown; access and credential failures
+  remain explicit. Design Refresh bypasses success caches, not cooldowns.
+- Documented least-privilege Render setup. No token, hosted setting or database
+  change performed by the assistant.
+- Validation: all 171 tests and the production build passed, including mocked
+  Design/A4 integration, token isolation, cache expiry/refresh and quota cooldowns.
+
 ### Fix deployment registry smoke test
 
 - Replaced the stale 21-team assertion with an exact comparison against the

@@ -2,6 +2,26 @@
 
 Last updated: 30 November 2026.
 
+## GitHub Design 403 investigation (30 November)
+
+- Live ARC-01 Design returned cached content, but an explicit refresh reproduced
+  `Unable to inspect repository (403)`. Old server requests had no credential
+  and discarded upstream limit headers, so primary quota exhaustion was likely
+  but not proven. GitHub's unauthenticated quota is 60/hour per outgoing IP.
+- User approved optional server token support, caching and clearer diagnostics.
+  Design/A4 now share a bounded 60-second cache and in-flight request coalescing.
+  GitHub quota/Retry-After errors pause new upstream reads and show retry times;
+  generic 403 and invalid-token 401 are distinguished. No stale-success fallback.
+- Optional `GITHUB_TOKEN` stays server-only; requests refuse redirects and reject
+  private metadata before any content reads. Render setup is in Supabase README;
+  use an expiring public-read-only token, never browser/VITE configuration.
+- No production token configured, hosted SQL, deployment, commit or push.
+- Full `npm run validate` passed: 171 tests and production build. Focused cases
+  verify shared Design/A4 caching, exact 60-second expiry, explicit refresh,
+  request coalescing, quota/secondary cooldowns, private-repository rejection,
+  token-free operation and credentials excluded from responses/redirects.
+  Existing bundle-size warning remains.
+
 ## Render build test correction (30 November)
 
 - Render failed because the server smoke test still expected 21 teams; the

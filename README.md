@@ -76,6 +76,12 @@ registered URLs remain defaults until a setting is saved. This requires the
 additive [team-repositories migration](supabase/migrations/20261129_team_repositories.sql),
 also included in the combined deployment file described below.
 
+Design and A4 discovery read public GitHub repositories through the server.
+For workshop traffic, configure the optional server-only `GITHUB_TOKEN` in
+Render as described in [production setup](supabase/README.md).
+Both features share a 60-second request cache and display explicit GitHub
+rate-limit/reset or access errors. Never put this token in browser settings.
+
 In a function's **Implementation**, use **Find A4 analyses**, choose an analysis
 and **Link analysis**. Discovery recognises `A4/.../src/main.py` entry points and
 their sibling `results/**/result.json` files, including model-specific run

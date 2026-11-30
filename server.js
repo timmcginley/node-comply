@@ -6,6 +6,7 @@ import { supabaseConfig } from './supabase-config.js';
 import { speckleConfig } from './server-config.js';
 import { inspectGithubAnalyses } from './github-analysis-server.js';
 import { githubRepositoryUrl } from './src/github-analysis-data.js';
+import { githubApi } from './github-api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -86,7 +87,7 @@ app.get('/api/design/:teamId', async (req, res) => {
   catch (error) { return res.status(422).json({ error: error.message }); }
   const cacheKey = `${team.id}:${repositoryUrl}`;
   const cached = designCache.get(cacheKey);
-  if (cached && req.query.refresh !== '1') return res.json({ ...cached, cached: true });
+  if (cached && cached.expires > Date.now() && req.query.refresh !== '1') return res.json({ ...cached.result, cached: true });
 
   try {
     const repository = new URL(repositoryUrl);
@@ -96,19 +97,15 @@ app.get('/api/design/:teamId', async (req, res) => {
     const [owner, repoName] = repository.pathname.split('/').filter(Boolean);
     if (!owner || !repoName) return res.status(422).json({ error: 'The configured repository URL is incomplete.' });
     const repoPath = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName.replace(/\.git$/, ''))}`;
-    const headers = { 'User-Agent': 'node-comply/0.1', Accept: 'application/vnd.github+json' };
-
-    const repositoryResponse = await fetch(repoPath, { headers });
-    if (!repositoryResponse.ok) {
-      return res.status(502).json({ error: `Unable to inspect repository (${repositoryResponse.status}).` });
-    }
-    const repositoryInfo = await repositoryResponse.json();
+    const options = { signal: AbortSignal.timeout(15000), refresh: req.query.refresh === '1' };
+    const repositoryInfo = await githubApi.read(repoPath, options);
     const branch = repositoryInfo.default_branch;
     if (!branch) return res.status(502).json({ error: 'GitHub did not report a default branch for this repository.' });
 
-    const treeResponse = await fetch(`${repoPath}/git/trees/${encodeURIComponent(branch)}?recursive=1`, { headers });
-    if (!treeResponse.ok) return res.status(502).json({ error: `Unable to search repository files (${treeResponse.status}).` });
-    const tree = await treeResponse.json();
+    const tree = await githubApi.read(`${repoPath}/git/trees/${encodeURIComponent(branch)}?recursive=1`, options);
+    if (tree.truncated || !Array.isArray(tree.tree)) {
+      return res.status(502).json({ error: 'GitHub returned an incomplete repository tree. Open the README directly on GitHub.' });
+    }
     const readmes = (tree.tree || []).filter(file => {
       const isMarkdown = /\.md(?:own)?$/i.test(file.path);
       const isA2Document = /(^|\/)a2(\/|$)/i.test(file.path) && isMarkdown;
@@ -128,9 +125,7 @@ app.get('/api/design/:teamId', async (req, res) => {
     if (!readmes.length) return res.status(404).json({ error: 'No README file was found in this repository.' });
 
     const contentPath = readmes[0].path.split('/').map(encodeURIComponent).join('/');
-    const contentResponse = await fetch(`${repoPath}/contents/${contentPath}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (!contentResponse.ok) return res.status(502).json({ error: `Unable to load ${readmes[0].path} (${contentResponse.status}).` });
-    const file = await contentResponse.json();
+    const file = await githubApi.read(`${repoPath}/contents/${contentPath}?ref=${encodeURIComponent(branch)}`, options);
     if (file.encoding !== 'base64' || typeof file.content !== 'string') {
       return res.status(502).json({ error: `GitHub returned an unsupported format for ${readmes[0].path}.` });
     }
@@ -142,7 +137,8 @@ app.get('/api/design/:teamId', async (req, res) => {
     for (const key of designCache.keys()) {
       if (key.startsWith(`${team.id}:`)) designCache.delete(key);
     }
-    designCache.set(cacheKey, result);
+    if (designCache.size >= 128) designCache.delete(designCache.keys().next().value);
+    designCache.set(cacheKey, { result, expires: Date.now() + 60000 });
     res.json({ ...result, cached: false });
   } catch (error) {
     console.error(`Unable to load README for ${team.id}:`, error);

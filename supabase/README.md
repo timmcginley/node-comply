@@ -136,11 +136,18 @@ does not retarget saved function links or rewrite result/receiver histories.
 Repository availability/public access is checked when GitHub is read, not
 certified by saving its URL.
 
-No GitHub token or Python service is required. The app's discovery API reads
+No GitHub token or Python service is required. For workshops, configure an
+optional server-only `GITHUB_TOKEN` in **Render -> Environment** to avoid the
+small unauthenticated GitHub quota. See the production setup below.
+The app's discovery API reads
 public repository metadata and a complete tree, with a 15-second request budget
 and 8 MiB response/listing limits. Incomplete trees, more than 200 analyses or
 2,000 results per analysis fail explicitly rather than omit records. The browser
 allows 20 seconds for the app request. GitHub rate/access errors stay visible.
+Design and A4 share a bounded 60-second GitHub response cache and coalesce
+simultaneous identical requests. Design's Refresh bypasses successful cached
+responses, not a rate-limit cooldown. Errors include the reset/retry time when
+GitHub provides it; no stale-success fallback hides failures.
 
 ### Component alternative: building registry and information requests
 
@@ -313,6 +320,36 @@ set the same build/start/health/environment values in its Dashboard. Remove or
 update any `NODE_VERSION` override that would take precedence over `.node-version`.
 Keep the existing public Supabase configuration unless deliberately changing projects.
 No persistent disk, database password or service-role key is needed.
+
+#### Optional GitHub credential for Design and A4 discovery
+
+GitHub allows unauthenticated REST requests to public repositories, but the
+quota is only **60 requests/hour per outgoing IP**, shared by everyone using
+the Render server (and potentially other services sharing that IP). Loading
+each new Design README normally takes three requests; A4 discovery also uses
+three before caching. Authenticated requests normally have a 5,000/hour quota.
+
+1. In GitHub developer settings, create an expiring personal access token with
+   **public-repository read access only**. A classic token with **no scopes**
+   can read public repositories; do not grant `repo`, `public_repo` write access
+   or private-repository permissions for this feature.
+2. In the existing Render service, open **Environment**, add `GITHUB_TOKEN`,
+   and paste the token there. Save and redeploy with the updated application.
+   The variable is optional, so it is intentionally not required by the Blueprint.
+3. Keep the token out of source, chat, browser storage and `VITE_*` variables.
+   No user needs to enter it. Rotate it when it expires or is revoked.
+4. After deployment, use **Design -> Refresh** and **Find A4 analyses**.
+   The backend sends the credential only to `api.github.com`, refuses redirects,
+   and still rejects private repository metadata before reading trees/content.
+   It never exposes the token through browser configuration or API results.
+
+Quota exhaustion and secondary throttles pause new upstream reads until GitHub's
+reset/Retry-After time (or a brief default cooldown if absent). Cached successful
+reads can still load within their 60-second lifetime. A 401 asks the administrator
+to replace the credential; a generic 403 reports access restriction/possible
+secondary throttling rather than claiming quota exhaustion without evidence.
+An installed token does not bypass restrictions or guarantee GitHub availability.
+No database migration is needed for this change.
 
 Production Speckle settings are mandatory: missing/invalid settings return JSON
 `503` from `/api/speckle/config` and show an explicit error by Connect Speckle.
