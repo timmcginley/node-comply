@@ -311,7 +311,10 @@ Read markers belong to each person. Notices are in-app only and refresh every
 This is ISO-informed information exchange terminology, not a prescribed ISO
 19650 approval/publication process. **Result returned** does not certify a
 result or make it Published. The request inbox needs the additive
-[information-exchanges migration](supabase/migrations/20261129_information_exchanges.sql).
+[information-exchanges migration](supabase/migrations/20261129_information_exchanges.sql),
+also included in the [combined workshop deployment](supabase/releases/20261130_workshop_update.sql).
+Use the combined file instead of the four component scripts when none has
+been applied; follow the [database setup instructions](supabase/README.md).
 Diagram exports include undelivered drafts, not the delivered inbox/history or
 building registry; those are separate database records.
 

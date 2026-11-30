@@ -73,7 +73,8 @@ to planning rather than carrying executable opt-in.
 **Open repository**. Team members can update the shared setting with
 **Update team repository**; concurrent updates are conflict-checked. Existing
 registered URLs remain defaults until a setting is saved. This requires the
-additive [team-repositories migration](supabase/migrations/20261129_team_repositories.sql).
+additive [team-repositories migration](supabase/migrations/20261129_team_repositories.sql),
+also included in the combined deployment file described below.
 
 In a function's **Implementation**, use **Find A4 analyses**, choose an analysis
 and **Link analysis**. Discovery recognises `A4/.../src/main.py` entry points and
@@ -153,8 +154,14 @@ by the server. These are ISO-informed information exchanges, not a prescribed
 ISO 19650 workflow, formal approval or Published status. There is no email/push,
 hosted execution or BoxBuild implementation.
 
-Apply the additive [information-exchanges migration](supabase/migrations/20261129_information_exchanges.sql)
-after the existing workspace/focus migrations. Delivered requests, registry
+For the current deployment, where none of the four 29 November scripts has
+been applied, run the [combined workshop migration](supabase/releases/20261130_workshop_update.sql)
+once after the existing workspace/focus migrations, **instead of all four
+component scripts**. It includes repository settings, information exchanges and
+ARC-04/STR-27 removal. Referenced team data blocks and rolls back the whole
+operation; no participant data is cascaded away. See the
+[database setup](supabase/README.md) for prerequisites and alternative histories.
+Delivered requests, registry
 records, private reads and events live in separate database tables; diagram
 downloads/combined exports retain staged drafts but do not export those tables.
 See the [workshop guide](WORKSHOP_GUIDE.md) and [database setup](supabase/README.md).

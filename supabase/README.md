@@ -73,7 +73,32 @@ the five course canvases.
 Focus selection is retained in this tab per account, including across Speckle
 authorization. Raw Speckle property tables remain memory-only.
 
-### Remove ARC-04 and STR-27 from the registry
+### Current deployment: one combined migration
+
+For the existing deployment where the original workspace/focus migrations are
+already installed and **none of the four 29 November migrations has run**, paste
+the entire [combined workshop migration](releases/20261130_workshop_update.sql)
+into **Supabase SQL Editor** and run it **once** as the project administrator.
+It installs shared team repositories, the building/IFC registry and information
+requests, and removes ARC-04 and STR-27 in one transaction.
+
+**Use this combined file instead of the four component scripts below, not in
+addition to them.** It is outside `migrations/` deliberately, so a migration
+runner cannot apply both paths automatically. The component files remain for
+separate migration histories and tests. The combined file rejects already-present
+feature tables; it is not an upgrade path for a partially applied set.
+
+The team deletes do not cascade. If either team is referenced by memberships,
+workspaces or history, the **whole combined transaction fails**, including the
+feature installation and either team deletion. Keep participant data; inspect
+the reported foreign-key reference and agree its handling before retrying.
+If SQL Editor reports an open/aborted transaction, run `rollback;` before
+issuing another query. Do not remove memberships or history just to force success.
+
+No hosted SQL has been run by the assistant. After SQL succeeds, deploy the app
+through Render normally; there is no extra Render shell migration script.
+
+### Component alternative: remove ARC-04 and STR-27 from the registry
 
 After the migrations above, run
 [the ARC-04 removal migration](migrations/20261129_remove_arc04.sql) and
@@ -88,7 +113,7 @@ constraint stops the transaction instead of deleting participant data. Inspect
 those references and agree their handling before retrying; do not cascade-delete
 them. Historical JSON exports and local backups are left unchanged.
 
-### Shared team repository settings
+### Component alternative: shared team repository settings
 
 Run the additive
 [team-repositories migration](migrations/20261129_team_repositories.sql) **once**
@@ -117,7 +142,7 @@ and 8 MiB response/listing limits. Incomplete trees, more than 200 analyses or
 2,000 results per analysis fail explicitly rather than omit records. The browser
 allows 20 seconds for the app request. GitHub rate/access errors stay visible.
 
-### Building registry and information requests
+### Component alternative: building registry and information requests
 
 Run [the information-exchanges migration](migrations/20261129_information_exchanges.sql)
 **once**, after the original workspace and focus-canvas migrations. Do not
@@ -147,8 +172,9 @@ progress/return; senders/facilitators cancel. Returned/cancelled requests are
 terminal. Returning requires an exact existing saved ready shared JSON result
 and an explicit model-suitability declaration, not automated certification.
 
-Before deploying, also apply the separate pending Profile repository migration
-if it is not already present. Smoke-test facilitator revision creation, sender
+If using the component path rather than the combined file, also apply the
+pending Profile repository migration if it is not already present.
+Smoke-test facilitator revision creation, sender
 staging (no delivery before Save), receiver notices/read privacy/progress/return,
 sender cancellation, stale revision failures and signed-out access. Do not
 change memberships or apply team-removal migrations implicitly.
@@ -298,8 +324,11 @@ Speckle consent. Unknown API endpoints return JSON `404`, not the app shell.
 
 1. Confirm backups and take JSON downloads of important team and course work.
    The original workspace/focus migrations are user-confirmed applied;
-   **do not rerun them** as a reset. Apply pending additive repository/exchange
-   migrations once, following the sections above.
+   **do not rerun them** as a reset. For the confirmed deployment with none of
+   the four 29 November scripts applied, run the
+   [combined workshop migration](releases/20261130_workshop_update.sql) once,
+   not the four components too. A referenced removed team blocks the entire
+   release; retain its data and resolve the blocker before deploying the app.
 2. Confirm Supabase Site URL is `https://tools.boxbuild.dk`, allowed development/
    Render URLs are deliberate, public signup stays disabled, and a dummy account
    can receive and verify its email code.

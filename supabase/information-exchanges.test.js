@@ -26,8 +26,8 @@ test('information exchange migration delivers atomically and enforces team roles
         $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema auth,public to anon,authenticated;
       grant execute on function auth.uid() to anon,authenticated;`);
-    for (const file of ['20261026_workspace.sql', '20261102_focus_canvases.sql', '20261129_information_exchanges.sql']) {
-      await db.exec(await readFile(new URL(`./migrations/${file}`, import.meta.url), 'utf8'));
+    for (const file of ['migrations/20261026_workspace.sql', 'migrations/20261102_focus_canvases.sql', 'releases/20261130_workshop_update.sql']) {
+      await db.exec(await readFile(new URL(`./${file}`, import.meta.url), 'utf8'));
     }
     for (const user of users) await db.query('insert into auth.users values ($1)', [user]);
     for (const [user, team] of [[alice, 'ARC-01'], [bob, 'ARC-02'], [outsider, 'ARC-03']]) {

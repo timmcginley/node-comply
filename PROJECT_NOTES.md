@@ -2,6 +2,33 @@
 
 Last updated: 30 November 2026.
 
+## Render build test correction (30 November)
+
+- Render failed because the server smoke test still expected 21 teams; the
+  public registry correctly contains 19 after the two agreed removals.
+- Reproduced locally, then changed the assertion to compare the endpoint's
+  full response against the registry instead of hard-coding a count.
+- Full `npm run validate` passed: 164 tests and production build. Only the
+  existing chunk-size warning remains. No hosted SQL or deployment performed.
+
+## Combined deployment migration (30 November)
+
+- User confirmed none of the four 29 November scripts has been applied and
+  explicitly included both ARC-04 and STR-27 removal in the combined operation.
+- Use `supabase/releases/20261130_workshop_update.sql` once in Supabase SQL Editor,
+  after the already-installed original workspace/focus migrations. This replaces
+  running the four component scripts for this deployment; do not run both paths.
+  The manual bundle is outside `migrations/` to prevent automatic double execution.
+- One transaction preserves component SQL and privileges. Referenced team rows
+  abort the whole operation, including feature installation and either deletion.
+  Do not remove memberships/history to force deployment; agree handling first.
+- No hosted SQL, deployment, commit or push performed.
+- Validation: combined-file exchange integration and five release checks passed.
+  Verified exact component-body parity, prerequisite/repeat-run rejection,
+  preserved participant diagrams/history, and complete rollback for either
+  referenced removed team (including restored original focus-save function).
+  Final Supabase migration/regression run: all 29 tests passed.
+
 ## Output-row JSON selection and explicit preview (30 November)
 
 - Function cards now put Output JSON / run on the first output socket row,

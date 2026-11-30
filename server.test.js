@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { speckleConfig } from './server-config.js';
 
 test('local Speckle defaults remain unchanged; production requires explicit registration', () => {
@@ -50,7 +51,8 @@ test('Express production smoke: health, registry, public config and API errors',
     await t.test('health and public registry respond without authentication', async () => {
       assert.deepEqual(await (await fetch(`${origin}/api/health`)).json(), { ok: true, app: 'node-comply' });
       const teams = await (await fetch(`${origin}/api/teams`)).json();
-      assert.equal(teams.length, 21);
+      const registry = JSON.parse(await readFile(new URL('./data/teams.json', import.meta.url), 'utf8'));
+      assert.deepEqual(teams, registry);
     });
     await t.test('browser configuration is public, non-cacheable and uses the production callback', async () => {
       const response = await fetch(`${origin}/api/speckle/config`);

@@ -7,6 +7,27 @@ do not imply a deployment or release.
 
 ## 2026-11-30
 
+### Fix deployment registry smoke test
+
+- Replaced the stale 21-team assertion with an exact comparison against the
+  current public registry, which contains 19 teams after ARC-04/STR-27 removal.
+- Reproduced the Render failure locally, then passed `npm run validate`:
+  all 164 tests and the production build. Existing chunk-size warning remains.
+
+### Single SQL deployment migration
+
+- Added `supabase/releases/20261130_workshop_update.sql` as a single SQL Editor
+  alternative to all four pending 29 November scripts. Includes repository
+  settings, building-aware exchanges, and ARC-04/STR-27 removal in one transaction.
+- Existing participant references block and roll back the entire operation;
+  no cascading deletes or automatic membership changes. Original components
+  remain separate from the manual release file to avoid double application.
+- Updated Supabase deployment instructions. Nothing applied to hosting.
+- Validation: the combined-file exchange integration and five release checks
+  passed, covering component parity, prerequisites, existing-data preservation,
+  repeat-run rejection and full rollback for either referenced removed team.
+  All 29 Supabase migration/regression tests passed.
+
 ### Align JSON selection with the output wire
 
 - Moved the function-card JSON dropdown onto the first output socket row and
