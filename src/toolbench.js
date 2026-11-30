@@ -19,46 +19,65 @@ const functionCategory = node => isCapture(node) || isPropertyLoader(node) || is
   isValueDisplay(node) ? 'Communicate' : SIX_CATEGORIES.includes(node.category) ? node.category : '';
 const option = (value, title, selected) => `<option value="${html(value)}" ${selected === value ? 'selected' : ''}>${html(title)}</option>`;
 
-export function mountToolbench({ container, getRecords, getTeam, getTeams, getOwnTeam = () => '', getAccess = () => ({}), getTitle = () => 'Toolbench', isSubject = () => false, openTeamDiagram, openFunction, openJsonResult, sendRequest, openRequests, onSelectionChange = () => {}, modelers, isSourceReady, canEdit, getUserId, prepareLeave, persist, revealSource }) {
+export function mountToolbench({ container, getRecords, getTeam, getTeams, getOwnTeam = () => '', getAccess = () => ({}), getTitle = () => 'Toolbench', isSubject = () => false, getDiagramStatus = () => ({}), resolveBackup, openTeamDiagram, openFunction, openJsonResult, sendRequest, openRequests, onSelectionChange = () => {}, modelers, isSourceReady, canEdit, getUserId, prepareLeave, persist, revealSource }) {
   container.innerHTML = `<div class="tb-page">
-    <div class="tb-toolbar"><div><h2><span id="tbTitle">${html(getTitle())}</span></h2><p>Map your analysis steps and link local IFC/Python code and results. Suggestions do not execute code.</p></div>
-      <button class="button" id="tbDelete" disabled>Delete selected</button>
-      <button class="button" id="tbCopy" disabled>Copy selected</button>
-      <button class="button" id="tbPaste" disabled>Paste</button>
-      <small id="tbClipboard" role="status" hidden></small>
-      <button class="button" id="tbFit">Fit patch</button>
-      <label>Zoom<select id="tbZoom"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
-    </div>
+    <span id="tbTitle" hidden>${html(getTitle())}</span>
     <div id="tbSpeckle" hidden></div>
     <div class="tb-layout">
-      <aside class="tb-tray" aria-label="Function palette"><h3>Suggestions</h3>
+      <nav class="tb-toolbox" aria-label="Canvas tools">
+        <button class="tb-tool" id="tbPointer" aria-pressed="true" title="Select and move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 7-7 2-2 7z"/></svg><span>Pointer</span></button>
+        <button class="tb-tool" id="tbEraser" aria-pressed="false" title="Click blocks or wires to delete; Escape returns to Pointer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 14 9-10 7 7-9 10H8zm5-5 7 7M11 21h10"/></svg><span>Eraser</span></button>
+        <button class="tb-tool" id="tbNewBlock" aria-haspopup="dialog" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM12 7v10M7 12h10"/></svg><span>New block</span></button>
+      </nav>
+      <dialog id="tbChooser" class="tb-dialog" aria-labelledby="tbChooserTitle">
+        <div class="tb-dialog-heading"><h2 id="tbChooserTitle">New block</h2><button class="button" data-tb-close="tbChooser">Close</button></div>
+        <p>Choose a block, then click an empty canvas location to place it. Escape cancels.</p>
+        <div class="tb-tray"><h3>Function</h3>
         <label>Six-C category<select id="tbSuggestionCategory">${SIX_CATEGORIES.map(category => option(category, category, 'Capture')).join('')}</select></label>
         <button class="button" id="tbAddSuggestion">+ Suggestion</button>
         <button class="button" data-tb-add="data">+ Information input</button>
-        <small>Propose a tool; assign any team in its details. Not executable.</small><h3>Suggestion starters</h3>
-        <details open data-tb-category="Capture"><summary>Capture</summary><button class="tb-tray-item" id="tbAddCapture">Model reference<small>Identify the model and version</small></button>
+        <small>Suggestions do not execute code. Edit function details in Function.</small><details><summary>Suggestion starters</summary>
+        <details data-tb-category="Capture"><summary>Capture</summary><button class="tb-tray-item" id="tbAddCapture">Model reference<small>Identify the model and version</small></button>
           <button class="tb-tray-item" id="tbAddProperties">Read model data<small>Describe the data your analysis needs</small></button>
           <button class="tb-tray-item" id="tbAddElements">Select IFC elements<small>Plan a subset, e.g. IfcWindow</small></button></details>
-        <details open data-tb-category="Calculate"><summary>Calculate</summary><button class="tb-tray-item" id="tbAddCount">Count elements<small>Plan a count of selected elements</small></button></details>
-        <details open data-tb-category="Communicate"><summary>Communicate</summary><button class="tb-tray-item" id="tbAddDisplay">Display result<small>Plan how to communicate your output</small></button></details>
-        ${['Connect', 'Check', 'Compare'].map(category => `<details data-tb-category="${category}"><summary>${category}</summary><small>No functions added yet.</small></details>`).join('')}
+        <details data-tb-category="Calculate"><summary>Calculate</summary><button class="tb-tray-item" id="tbAddCount">Count elements<small>Plan a count of selected elements</small></button></details>
+        <details data-tb-category="Communicate"><summary>Communicate</summary><button class="tb-tray-item" id="tbAddDisplay">Display result<small>Plan how to communicate your output</small></button></details></details>
         <details><summary>Earlier planning blocks</summary><p>Existing patches remain editable. These are sketches, not executable functions.</p>
         <button class="button" data-tb-add="activity">+ Tool / activity</button>
         <button class="button" data-tb-add="assumption">+ Provisional input</button>
         <details open><summary>Your claims &amp; plans</summary><div id="tbPlans"></div></details>
         <small>Solid wires: proposed information.<br>Dashed grey: process order, not data.<br>Dotted blue: BPMN data associations.</small>
         </details>
-      </aside>
+        </div>
+      </dialog>
       <div class="tb-stage" id="tbStage" aria-label="Visual tool planning canvas" tabindex="0">
         <div id="tbSizer"><div id="tbWorld"><svg id="tbWires" aria-label="Connections"></svg><div id="tbBlocks"></div></div></div>
         <div id="tbEmpty">Add a six-C suggestion, then link its local analysis.<br>Optional Speckle controls require an explicit implementation choice.</div>
       </div>
-      <aside class="tb-inspector" id="tbInspector" aria-label="Selected block or connection"></aside>
+      <dialog id="tbDetails" class="tb-dialog" aria-labelledby="tbDetailsTitle">
+        <div class="tb-dialog-heading"><h2 id="tbDetailsTitle">Selection details</h2><button class="button" data-tb-close="tbDetails">Close</button></div>
+        <p id="tbDialogFeedback" role="status"></p>
+        <div class="tb-inspector" id="tbInspector" aria-label="Selected block or connection"></div>
+      </dialog>
+      <div id="tbFunctionInspector"></div>
     </div>
-    <p id="tbFeedback" role="status">Drag on empty canvas to select blocks; Shift/Ctrl/Cmd adds to the selection. Copy, switch Team/Subject diagrams (or choose another subject with Canvas), then Paste. Internal wires are included. Delete/Backspace removes selected items. Text editing keeps its normal shortcuts.</p>
+    <p id="tbFunctionFeedback" role="status" hidden></p>
+    <footer class="tb-footer">
+      <div class="tb-feedback"><p id="tbWorkspaceFeedback" role="status"></p><p id="tbFeedback" role="status">Select a block or connection. Double-click a block to edit; drag between sockets to connect.</p><small id="tbClipboard" hidden></small></div>
+      <div class="tb-context-actions">
+        <span id="tbSelection"></span><button class="button" id="tbEdit" hidden>Edit</button>
+        <button class="button" id="tbRequestAction" data-tb-send-request hidden>Send request</button>
+        <button class="button" id="tbDelete" hidden>Delete</button>
+        <button class="button" id="tbCopy" hidden>Copy</button>
+        <button class="button" id="tbPaste" hidden>Paste</button>
+        <button class="button" id="tbResolveBackup" hidden>Resolve local backup in Settings</button>
+      </div>
+      <div class="tb-zoom"><button class="button" id="tbFit">Fit</button><label>Zoom<select id="tbZoom"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label></div>
+    </footer>
   </div>`;
   const $ = id => container.querySelector(`#${id}`);
   let selected = null, pending = null, gesture = null, zoom = 1;
+  let tool = 'pointer', placement = null, placingAt = null;
   const selection = new Map();
   let clipboard = null, clipboardSource = null, pasteCount = 0, skipCanvasClick = false, userId = getUserId();
   const analysisBrowser = createAnalysisBrowser({ openJsonResult });
@@ -70,7 +89,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   ];
   const approach = node => node.implementationMode || (node.analysisLink ? 'github' : 'planning');
   const approachOptions = node => `${option('planning', 'Suggestion', approach(node))}
-    <option value="github" ${approach(node) === 'github' ? 'selected' : ''} ${node.analysisLink ? '' : 'disabled'}>GitHub${node.analysisLink ? '' : ' (link A4 in inspector)'}</option>
+    <option value="github" ${approach(node) === 'github' ? 'selected' : ''} ${node.analysisLink ? '' : 'disabled'}>GitHub${node.analysisLink ? '' : ' (link A4 in Function)'}</option>
     ${hasSpeckleImplementation(node) ? `<option value="speckle" ${approach(node) === 'speckle' ? 'selected' : ''} ${node.functionVersion === 1 ? '' : 'disabled'}>Speckle</option>` : ''}`;
   const records = () => getRecords();
   const nodes = () => records().toolbenchNodes;
@@ -78,7 +97,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   const findNode = id => nodes().find(node => node.id === id);
   const height = node => {
     const summaryRows = isFunctionBlock(node) ? 0 : blockSummary(node, records()).length;
-    return (isFunctionBlock(node) ? 148 : 97) + Math.max(node.inputs.length, node.outputs.length) * rowHeight +
+    return (isFunctionBlock(node) ? 132 : 97) + Math.max(node.inputs.length, node.outputs.length, isFunctionBlock(node) ? 1 : 0) * rowHeight +
       (isValueDisplay(node) ? 90 : 0) + (summaryRows ? summaryRows * 42 + 8 : 0);
   };
   const selectionKey = item => `${item.type}:${item.id}`;
@@ -96,7 +115,44 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     [...controls].find(control => (selected?.type === 'node' ? control.dataset.tbSelect : control.dataset.tbWire) === selected?.id)?.focus();
   }
   const source = () => isSourceReady() ? projectBpmn(modelers.general) : { nodes: [], wires: [] };
-  const feedback = text => { $('tbFeedback').textContent = text; };
+  const feedback = text => {
+    const message = tool === 'place' && placement ? `Click an empty canvas location to place ${placement.title}. Escape cancels.` : text;
+    $('tbFeedback').textContent = message;
+    $('tbDialogFeedback').textContent = message;
+    $('tbFunctionFeedback').textContent = message;
+  };
+  function refreshStatus() {
+    const status = getDiagramStatus();
+    $('tbWorkspaceFeedback').textContent = status.text || '';
+    $('tbWorkspaceFeedback').classList.toggle('error', !!status.error);
+    $('tbResolveBackup').hidden = !status.backup;
+  }
+  function setTool(next) {
+    restoreMove();
+    escapeSelection();
+    tool = next;
+    if (next !== 'place') placement = null;
+    $('tbStage').dataset.tool = next;
+    for (const [id, mode] of [['tbPointer', 'pointer'], ['tbEraser', 'eraser'], ['tbNewBlock', 'place']]) {
+      $(id).setAttribute('aria-pressed', String(mode === next));
+    }
+  }
+  function closeDetails() {
+    if ($('tbDetails').open) $('tbDetails').close();
+  }
+  function editSelection() {
+    if (selection.size !== 1 || !selected) return;
+    const node = selected.type === 'node' ? findNode(selected.id) : null;
+    if (node && isFunctionBlock(node) && openFunction) {
+      setTool('pointer');
+      closeDetails();
+      return Promise.resolve(openFunction(node.id)).catch(error => feedback(error.message));
+    }
+    $('tbDetailsTitle').textContent = node ? 'Block details' : 'Connection details';
+    $('tbDialogFeedback').textContent = '';
+    $('tbDetails').showModal();
+    render();
+  }
   let elementFlow = null;
   let speckleSetup = null;
   const speckle = mountSpeckle({ container: $('tbSpeckle'), getUserId, canEdit, getRecords, persist, prepareLeave, feedback,
@@ -129,11 +185,31 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     escapeSelection();
     selection.clear();
     selected = null;
+    closeDetails();
     save();
     $('tbStage').focus();
     feedback('Selected items and attached wires deleted from the draft. BPMNs and archived records are unchanged. Save this canvas to commit.');
   }
   $('tbDelete').addEventListener('click', deleteSelected);
+  $('tbPointer').addEventListener('click', () => { setTool('pointer'); feedback('Pointer: select, move or connect blocks.'); });
+  $('tbEraser').addEventListener('click', () => {
+    if (!canEdit()) return;
+    setTool('eraser');
+    feedback('Eraser: click a block or wire to delete it from the draft. Escape or Pointer finishes.');
+  });
+  $('tbNewBlock').addEventListener('click', () => {
+    if (!canEdit()) return;
+    setTool('pointer');
+    $('tbChooser').showModal();
+  });
+  $('tbEdit').addEventListener('click', editSelection);
+  $('tbResolveBackup').addEventListener('click', () => resolveBackup?.());
+  for (const id of ['tbChooser', 'tbDetails']) {
+    $(id).addEventListener('close', () => {
+      if (id === 'tbDetails') render();
+      $('tbStage').focus({ preventScroll: true });
+    });
+  }
   function copySelected() {
     try {
       clipboard = copyPatch(records(), selectedNodes());
@@ -175,7 +251,8 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       item.dataset.tbNode === nodeId && item.dataset.tbPortId === portId && item.dataset.tbDirection === direction)?.querySelector('i');
     const rect = socket?.getBoundingClientRect(), world = $('tbWorld').getBoundingClientRect();
     if (rect?.width && world.width) return { x: (rect.left + rect.width / 2 - world.left) / zoom, y: (rect.top + rect.height / 2 - world.top) / zoom };
-    return { x: number(node.x) + (direction === 'out' ? width : 0), y: number(node.y) + (index < 0 ? height(node) / 2 : (isFunctionBlock(node) ? 150 : 99) + index * rowHeight) };
+    return { x: number(node.x) + (direction === 'out' ? width : 0), y: number(node.y) + (index < 0 ? height(node) / 2 :
+      isFunctionBlock(node) ? (index === 0 ? 125 : 135 + index * rowHeight) : 99 + index * rowHeight) };
   }
   const path = (from, to) => {
     const bend = Math.max(50, Math.abs(to.x - from.x) / 2);
@@ -198,6 +275,13 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     const inspector = $('tbInspector');
     speckle.clearInspector();
     elementFlow.clearInspector();
+    const functionView = container.classList.contains('function-view');
+    const host = $(functionView ? 'tbFunctionInspector' : 'tbDetails');
+    if (inspector.parentElement !== host) host.append(inspector);
+    if (!functionView && !$('tbDetails').open) {
+      inspector.innerHTML = '';
+      return;
+    }
     if (selection.size > 1) {
       inspector.innerHTML = `<h3>${selection.size} items selected</h3><p>${selectedNodes().length} blocks and ${selection.size - selectedNodes().length} wires.</p><p>Drag on empty canvas to select blocks; hold Shift/Ctrl/Cmd to add. Copy includes every wire between selected blocks, not wires to other blocks. Switch Team/Subject diagrams or choose another subject, then Paste without calculated results. Delete removes selected items and wires attached to deleted blocks.</p>`;
       return;
@@ -304,8 +388,9 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       <button class="button tb-delete" data-tb-remove-node>Remove block &amp; its patch wires</button>`;
   }
 
-  function render() {
+  function render(selectionOnly = false) {
     $('tbTitle').textContent = getTitle();
+    $('tbFunctionFeedback').hidden = !container.classList.contains('function-view');
     for (const [key, item] of selection) {
       if (item.type === 'node' ? !findNode(item.id) : !wires().some(wire => wire.id === item.id)) selection.delete(key);
     }
@@ -313,23 +398,33 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     if (!canEdit()) {
       restoreMove();
       escapeSelection();
+      setTool('pointer');
+      if ($('tbChooser').open) $('tbChooser').close();
     }
+    if (container.classList.contains('function-view')) closeDetails();
     const projection = source();
     $('tbPlans').innerHTML = [['claims', 'claim'], ['requests', 'request'], ['offers', 'provider'], ['assumptions', 'assumption']].map(([collection, kind]) =>
       records()[collection].map(item => `<button class="tb-tray-item" data-tb-linked="${kind}" data-record="${html(item.id)}">${html(item.title || item.value || item.statement)} <small>${kind}</small></button>`).join('')
     ).join('') || '<p>No claim plans yet. You can still sketch with tool and information blocks.</p>';
     const sourceIds = isSourceReady() ? new Set(projection.nodes.map(node => node.sourceId)) : null;
-    $('tbBlocks').innerHTML = nodes().map(node => {
+    if (!selectionOnly) $('tbBlocks').innerHTML = nodes().map(node => {
       const category = functionCategory(node);
       const warnings = blockWarnings(node.id, records(), sourceIds);
       const execution = isElementFunction(node) ? elementStatus(node, records()) : null;
       if (execution && !execution.current && !warnings.includes(execution.text)) warnings.unshift(execution.text);
       const status = isCapture(node) ? (node.capture ? `Pinned version ${node.capture.versionId}` : 'Set project URL in details') :
         execution?.text || (node.kind === 'suggestion' ? 'Suggestion - not implemented' : warnings[0]) || (node.kind === 'provider' ? 'Proposed — unverified' : node.kind === 'claim' ? (records().evidence.some(item => item.claimId === node.recordId) ? 'Evidence recorded (manual)' : 'Claim to investigate') : ['event', 'gateway'].includes(node.kind) ? 'BPMN context — not executable' : 'Planned — not verified');
-      const ports = Array.from({ length: Math.max(node.inputs.length, node.outputs.length) }, (_, index) =>
-        `<div class="tb-port-row">${['in', 'out'].map(direction => {
+      const choices = isFunctionBlock(node) ? jsonChoices(node) : [];
+      const preview = choices.find(choice => choice.key === previewChoices.get(node.id));
+      const outputChoice = `<button class="tb-json-view" data-tb-view-json="${html(node.id)}" aria-label="View selected JSON for ${html(blockDisplayTitle(node))}" title="View selected JSON" ${preview ? '' : 'disabled'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <select data-tb-json="${html(node.id)}" aria-label="Output JSON for ${html(blockDisplayTitle(node))}">${option('', 'Output JSON / run', preview?.key || '')}
+          ${choices.map(choice => option(choice.key, `${choice.result.title} - ${choice.result.createdAt || choice.result.model || ''}`, preview?.key)).join('')}</select>`;
+      const ports = Array.from({ length: Math.max(node.inputs.length, node.outputs.length, isFunctionBlock(node) ? 1 : 0) }, (_, index) =>
+        `<div class="tb-port-row ${isFunctionBlock(node) && index === 0 ? 'tb-json-row' : ''}">${['in', 'out'].map(direction => {
           const port = (direction === 'in' ? node.inputs : node.outputs)[index];
-          return port ? `<button class="tb-socket ${direction} ${pending?.nodeId === node.id && pending.portId === port.id ? 'pending' : ''}" data-tb-node="${html(node.id)}" data-tb-port-id="${html(port.id)}" data-tb-direction="${direction}" aria-label="${direction === 'in' ? 'Input' : 'Output'}: ${html(port.label || 'unnamed')} on ${html(node.title)}" title="${html(port.label || 'Unnamed socket')}"><i></i><span>${html(port.label || (direction === 'in' ? 'Input ?' : 'Output ?'))}</span></button>` : '<span></span>';
+          const socket = port ? `<button class="tb-socket ${direction} ${pending?.nodeId === node.id && pending.portId === port.id ? 'pending' : ''}" data-tb-node="${html(node.id)}" data-tb-port-id="${html(port.id)}" data-tb-direction="${direction}" aria-label="${direction === 'in' ? 'Input' : 'Output'}: ${html(port.label || 'unnamed')} on ${html(node.title)}" title="${html(port.label || 'Unnamed socket')}"><i></i><span>${html(port.label || (direction === 'in' ? 'Input ?' : 'Output ?'))}</span></button>` : '<span></span>';
+          return isFunctionBlock(node) && index === 0 && direction === 'out' ? `<div class="tb-json-output">${outputChoice}${socket}</div>` : socket;
         }).join('')}</div>`
       ).join('');
       const display = isValueDisplay(node) ? `<div class="tb-display-box"><label>${html(node.displayLabel || 'Count')}
@@ -338,11 +433,14 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       const values = summary.length ? `<div class="tb-block-summary">${summary.map(([label, value]) => `<div class="tb-summary-row"><small>${html(label)}</small><span title="${html(value)}">${html(value)}</span></div>`).join('')}</div>` : '';
       return `<article class="tb-block ${html(node.kind)} ${selection.has(`node:${node.id}`) ? 'selected' : ''}" data-block="${html(node.id)}" data-tb-category="${category}" style="left:${number(node.x)}px;top:${number(node.y)}px;width:${width}px">
         <button class="tb-block-head" data-tb-select="${html(node.id)}" aria-pressed="${selection.has(`node:${node.id}`)}" title="${html(node.title)} — drag to move; arrow keys also move selected blocks"><strong>${html(isFunctionBlock(node) ? blockDisplayTitle(node) : node.title)}</strong><small>${html(node.owner || (node.kind === 'suggestion' ? 'Unassigned' : getTeam()?.id || ''))} · ${category ? `<span class="tb-category">${category}</span>` : html(['bpmn:UserTask', 'bpmn:ManualTask'].includes(node.sourceType) ? 'human activity' : node.kind === 'data' ? 'information' : node.kind)}</small></button>
-        ${isFunctionBlock(node) ? `<div class="tb-block-controls"><label>Implementation<select data-tb-approach="${html(node.id)}" aria-label="Implementation for ${html(blockDisplayTitle(node))}">${approachOptions(node)}</select></label>
-          <label class="tb-output-choice"><span>Output JSON</span><select data-tb-json="${html(node.id)}" aria-label="Output JSON for ${html(blockDisplayTitle(node))}">${option('', 'Output JSON / run')}
-          ${jsonChoices(node).map(choice => option(choice.key, `${choice.result.title} - ${choice.result.createdAt || choice.result.model || ''}`, previewChoices.get(node.id))).join('')}</select></label></div>` :
+        ${isFunctionBlock(node) ? `<div class="tb-block-controls"><label>Implementation<select data-tb-approach="${html(node.id)}" aria-label="Implementation for ${html(blockDisplayTitle(node))}">${approachOptions(node)}</select></label></div>` :
           `<div class="tb-badge ${warnings.length ? 'warning' : ''}" title="${html(warnings.join('; '))}">${html(status)}${warnings.length > 1 ? ` +${warnings.length - 1}` : ''}</div>`}${ports}${values}${display}</article>`;
     }).join('');
+    for (const block of $('tbBlocks').children) {
+      const active = selection.has(`node:${block.dataset.block}`);
+      block.classList.toggle('selected', active);
+      block.querySelector('[data-tb-select]').setAttribute('aria-pressed', String(active));
+    }
     const worldWidth = Math.max(1200, ...nodes().map(node => number(node.x) + width + 100));
     const worldHeight = Math.max(750, ...nodes().map(node => number(node.y) + height(node) + 100));
     $('tbWorld').style.cssText = `width:${worldWidth}px;height:${worldHeight}px;transform:scale(${zoom});`;
@@ -352,11 +450,21 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     $('tbEmpty').hidden = nodes().length > 0;
     drawWires();
     renderInspector(projection);
+    const single = selection.size === 1;
+    const selectedWire = selected?.type === 'wire' && wires().find(wire => wire.id === selected.id);
+    $('tbSelection').textContent = selection.size ? `${selection.size} selected` : '';
+    $('tbEdit').hidden = !single;
+    $('tbEdit').textContent = selectedWire ? 'Connection details' : 'Edit';
+    $('tbDelete').hidden = !selection.size;
+    $('tbCopy').hidden = !selectedNodes().length;
+    $('tbPaste').hidden = !clipboard;
+    $('tbRequestAction').hidden = !single || !isSubject() || selectedWire?.kind !== 'data';
+    refreshStatus();
     $('tbClipboard').hidden = !clipboard;
     $('tbClipboard').textContent = clipboard ? `${clipboard.nodes.length} block(s) copied in this tab. Switch Team/Subject diagrams or subject, then Paste.` : '';
     for (const control of container.querySelectorAll('button, input, textarea, select')) {
       if (control.closest('#tbSpeckle')) continue;
-      if (control.matches('#tbFit, #tbZoom, [data-tb-select], [data-tb-wire], [data-tb-source], [data-tb-open-team], [data-tb-open-function], [data-tb-preview-result], [data-tb-json], [data-tb-open-requests], .tb-display-value')) continue;
+      if (control.matches('#tbFit, #tbZoom, #tbPointer, #tbEdit, #tbResolveBackup, [data-tb-close], [data-tb-select], [data-tb-wire], [data-tb-source], [data-tb-open-team], [data-tb-open-function], [data-tb-preview-result], [data-tb-json], [data-tb-view-json], [data-tb-open-requests], .tb-display-value')) continue;
       if (control.id === 'tbCopy') { control.disabled = !selectedNodes().length; continue; }
       control.disabled = !canEdit() || (control.id === 'tbDelete' && !selected);
       if (control.id === 'tbPaste' && !clipboard) control.disabled = true;
@@ -365,7 +473,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     }
     const analysisHost = $('tbAnalysisBrowser');
     const node = selected?.type === 'node' ? findNode(selected.id) : null;
-    $('tbSpeckle').hidden = !speckleEnabled(node);
+    $('tbSpeckle').hidden = !container.classList.contains('function-view') || !speckleEnabled(node);
     const runtimeHost = $('tbSpeckleImplementation');
     if (runtimeHost && node) {
       if (isCapture(node)) speckle.renderCapture(runtimeHost, node);
@@ -408,7 +516,14 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     return { x: $('tbStage').scrollLeft / zoom + 50 + nodes().length % 4 * 25, y: $('tbStage').scrollTop / zoom + 60 + nodes().length % 4 * 35 };
   }
   function addBlock(kind, title, extra = {}) {
-    const pos = position();
+    if ($('tbChooser').open) {
+      placement = { kind, title, extra };
+      setTool('place');
+      $('tbChooser').close();
+      feedback(`Click an empty canvas location to place ${title}. Escape cancels.`);
+      return null;
+    }
+    const pos = placingAt || position();
     const node = { ...makeBlock(crypto.randomUUID(), kind, title, pos.x, pos.y), ...(kind === 'data' ? { inputs: [] } : {}), ...extra };
     nodes().push(node);
     choose({ type: 'node', id: node.id });
@@ -421,6 +536,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     if (!item) return feedback('This planning record is missing. Refresh the selection.');
     const existing = nodes().find(node => node.kind === kind && node.recordId === id);
     if (existing) {
+      if ($('tbChooser').open) $('tbChooser').close();
       choose({ type: 'node', id: existing.id });
       render();
       $('tbStage').scrollTo({ left: Math.max(0, existing.x * zoom - 50), top: Math.max(0, existing.y * zoom - 50) });
@@ -586,10 +702,12 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   container.addEventListener('change', event => {
     if (event.target.dataset.tbJson) {
       const node = findNode(event.target.dataset.tbJson);
+      if (!node) return feedback('The providing block is missing.');
       const choice = node && jsonChoices(node).find(item => item.key === event.target.value);
-      if (!choice) return;
-      previewChoices.set(node.id, choice.key);
-      return openJsonResult(choice.result);
+      if (choice) previewChoices.set(node.id, choice.key);
+      else previewChoices.delete(node.id);
+      event.target.closest('.tb-json-output').querySelector('[data-tb-view-json]').disabled = !choice;
+      return;
     }
     if (!canEdit()) return;
     if (event.target.id === 'tbImplementationMode' || event.target.dataset.tbApproach) {
@@ -604,7 +722,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       node.implementationMode = mode;
       choose({ type: 'node', id: node.id });
       save();
-      $('tbAnalysisBrowser').closest('details').open = true;
+      if ($('tbAnalysisBrowser')) $('tbAnalysisBrowser').closest('details').open = true;
       return feedback(mode === 'speckle'
         ? 'Optional Speckle controls enabled for this step only. Speckle properties are not native IFC; no read/calculation was started.'
         : mode === 'github' ? 'Linked A4 implementation selected. Python still runs locally; no execution or result sharing occurred.'
@@ -644,24 +762,36 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       }
       return;
     }
+    if (button.dataset.tbClose) return $(button.dataset.tbClose).close();
     if (button.dataset.tbSource) return revealSource(button.dataset.tbSource);
     if (button.dataset.tbOpenTeam) {
+      closeDetails();
       if (openTeamDiagram) Promise.resolve(openTeamDiagram(button.dataset.tbOpenTeam)).catch(error => feedback(error.message));
       return;
     }
     if (button.dataset.tbOpenFunction) {
+      closeDetails();
       Promise.resolve(openFunction(button.dataset.tbOpenFunction)).catch(error => feedback(error.message));
       return;
     }
     if (button.hasAttribute('data-tb-send-request')) {
       try {
         if (!isSubject() || !canEdit()) throw new Error('Requests can only be staged on editable shared subject connections.');
+        closeDetails();
         sendRequest(wires().find(wire => wire.id === selected?.id));
       } catch (error) { feedback(error.message); }
       return;
     }
     if (button.hasAttribute('data-tb-open-requests')) {
+      closeDetails();
       Promise.resolve(openRequests()).catch(error => feedback(error.message));
+      return;
+    }
+    if (button.dataset.tbViewJson) {
+      const node = findNode(button.dataset.tbViewJson);
+      const choice = node && jsonChoices(node).find(item => item.key === previewChoices.get(node.id));
+      if (!choice) return feedback('Choose an available JSON result to preview.');
+      Promise.resolve(openJsonResult(choice.result)).catch(error => feedback(error.message));
       return;
     }
     if (button.dataset.tbPreviewResult) {
@@ -674,7 +804,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     }
     if (button.dataset.tbSelect || button.dataset.tbWire) {
       choose({ type: button.dataset.tbSelect ? 'node' : 'wire', id: button.dataset.tbSelect || button.dataset.tbWire }, event.shiftKey || event.ctrlKey || event.metaKey);
-      render();
+      render(true);
       focusSelection();
       return;
     }
@@ -747,9 +877,40 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     const rect = $('tbWorld').getBoundingClientRect();
     return { x: (event.clientX - rect.left) / zoom, y: (event.clientY - rect.top) / zoom };
   };
+  $('tbStage').addEventListener('click', event => {
+    if (tool === 'pointer') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!canEdit()) return;
+    if (tool === 'eraser') {
+      const block = event.target.closest('[data-block]');
+      const wire = event.target.closest('[data-tb-wire]');
+      if (!block && !wire) return;
+      choose({ type: block ? 'node' : 'wire', id: block?.dataset.block || wire.dataset.tbWire });
+      deleteSelected();
+      return;
+    }
+    if (!placement || event.target.closest('.tb-block, [data-tb-wire]')) return;
+    const pos = coordinates(event);
+    const draft = placement;
+    placingAt = { x: Math.max(16, pos.x), y: Math.max(16, pos.y) };
+    try { addBlock(draft.kind, draft.title, draft.extra); }
+    finally { placingAt = null; setTool('pointer'); }
+    feedback('Block placed in this draft. Select Edit or double-click to configure it; Save the diagram to share.');
+  }, true);
+  $('tbStage').addEventListener('dblclick', event => {
+    const target = document.elementFromPoint(event.clientX, event.clientY) || event.target;
+    if (tool !== 'pointer' || target.closest('select, input, textarea, .tb-socket')) return;
+    const heading = target.closest('[data-tb-select]');
+    const wire = target.closest('[data-tb-wire]');
+    if (!heading && !wire) return;
+    choose({ type: heading ? 'node' : 'wire', id: heading?.dataset.tbSelect || wire.dataset.tbWire });
+    editSelection();
+  });
   $('tbStage').addEventListener('pointerdown', event => {
     skipCanvasClick = false;
     if (event.button !== 0) return;
+    if (tool !== 'pointer') { event.preventDefault(); return; }
     const output = event.target.closest('[data-tb-direction="out"]');
     const heading = event.target.closest('[data-tb-select]');
     if (!event.target.closest('.tb-block, [data-tb-wire]')) {
@@ -851,7 +1012,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
         focusSelection();
       } else {
         choose({ type: 'node', id: gesture.id });
-        render();
+        render(true);
         focusSelection();
       }
     }
@@ -864,6 +1025,20 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     render();
   });
   container.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && ($('tbChooser').open || $('tbDetails').open)) {
+      event.preventDefault();
+      if ($('tbChooser').open) $('tbChooser').close();
+      closeDetails();
+      setTool('pointer');
+      feedback('Editor closed. Pointer selected.');
+      return;
+    }
+    if (event.key === 'Escape' && tool !== 'pointer') {
+      event.preventDefault();
+      setTool('pointer');
+      feedback('Pointer selected. Placement or erasing finished.');
+      return;
+    }
     if (event.isComposing || event.altKey || event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
     if (event.key === 'Escape') {
       if (gesture?.type === 'selection') skipCanvasClick = true;
@@ -909,6 +1084,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
   });
   return {
     render,
+    refreshStatus,
     selectWire(id) {
       if (!wires().some(wire => wire.id === id)) throw new Error('The original connection is no longer in this subject diagram. Its request history is retained.');
       choose({ type: 'wire', id }); render();
@@ -940,6 +1116,6 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       addLinked('claim', claim.id);
       feedback('Source claim captured as a read-only planning record. Rename or annotate its canvas block; the original excerpt is preserved.');
     },
-    reset() { analysisBrowser.clear(); speckle.reset(); elementFlow.reset(); escapeSelection(); selection.clear(); selected = null; zoom = 1; $('tbZoom').value = '1'; $('tbStage').scrollTo(0, 0); feedback('Drag on empty canvas to select blocks. Copy, switch Team/Subject diagrams or subject, then Paste with internal wires. The clipboard stays available in this tab.'); }
+    reset() { closeDetails(); if ($('tbChooser').open) $('tbChooser').close(); setTool('pointer'); analysisBrowser.clear(); speckle.reset(); elementFlow.reset(); escapeSelection(); selection.clear(); selected = null; zoom = 1; $('tbZoom').value = '1'; $('tbStage').scrollTo(0, 0); feedback('Select a block or connection. Double-click to edit. Copy/paste keeps internal wires; saves are explicit.'); }
   };
 }

@@ -24,7 +24,8 @@ memberships. **View team**, only in Team diagrams, browses work without changing
 membership. **Design** always shows your own team's claim, not the browsed team.
 
 **Function**, between Design and Team diagrams, defaults to your own team.
-**Inspect function** on a selected team or subject block opens that exact block
+Double-click a function block, or select it and choose **Edit** in the footer,
+to open that exact block
 in Function, keeping its diagram context and edit permissions. Select an existing
 planned/built-in function or create a named six-C function. The same block,
 sockets, notes and results appear in Team diagrams: **Save block** applies
@@ -38,8 +39,26 @@ Canvas function cards show the name above the team/category capsule, without
 repeating a leading six-C category or showing the description. Descriptions
 remain in Function. Choose **Suggestion**, **GitHub** (requires a linked A4
 entry point), or **Speckle** (only the six predefined adapters). The JSON run
-dropdown previews shared/discovered results; it never changes the shared
-selection or sends data automatically. GitHub code still runs locally.
+dropdown sits on the first output wire's row. Choose a shared/discovered run,
+then click the eye icon immediately to its left to preview it. The icon is
+disabled until a run is selected. Choosing/previewing never changes the shared
+selection, saves the diagram or sends data automatically. GitHub code still
+runs locally.
+
+Team and subject diagrams have a full-width canvas with a floating toolbox:
+**Pointer** selects/moves blocks or connects sockets; **New block** opens a
+chooser, then a canvas click places the chosen block. Escape cancels placement.
+**Eraser** deletes clicked blocks/wires from the draft and stays active until
+Escape or **Pointer**. Removing a block also removes its attached wires, using
+the same deletion behaviour as before; no online changes occur until Save.
+
+The persistent footer holds feedback/errors, selection actions, backup-resolution
+shortcuts, **Fit** and zoom. Copy/Paste/Delete remain available there and through
+canvas keyboard shortcuts. Function details live in **Function**, with a return
+to the originating diagram. Information/context blocks and connections use a
+small details dialog; selecting a subject data wire also exposes **Send request**
+in the footer. Close or Escape dismisses a dialog. Read-only diagrams retain
+inspection and JSON previews, not editing. There are no permanent side panels.
 
 The former Speckle model/property/IFC/count/display pipeline now consists of
 six-C **suggestions** by default. Existing names, IDs, sockets, wires, notes,
@@ -94,9 +113,10 @@ Materials and Build. Any signed-in team member can edit a course canvas.
 BPMN editing/upload/mapping controls are hidden; existing BPMN XML and archived
 records remain in team saves, recovery and workspace downloads.
 **Plan this claim in Team diagrams** takes a Design claim to the team canvas.
-Add a **Suggestion**
-with any six-C category, then name it, describe its sockets/notes and assign any
-team or **Assign my team** in its details. Suggestions remain non-executable
+Use **New block** to choose a **Suggestion**
+with any six-C category, then click to place it. Open **Edit** to name it,
+describe its sockets/notes and assign any team or **Assign my team** in Function.
+Suggestions remain non-executable
 proposals. Use **Save subject diagram** to share edits, or **Save team diagram**
 for the separate team workspace. Each focus has conflict-checked revisions,
 explicit browser recovery and its own JSON download.

@@ -24,7 +24,26 @@ Start with small functions that run, then improve them through feedback.
   account in this browser. **Restore local backup** does not save online.
   **Keep saved version** resolves a different backup without restoring it.
   Settings identifies the team and subject being managed; open the desired
-  subject first. Save/error warnings remain beside the diagrams.
+  subject first. Save/error warnings and backup-resolution shortcuts remain in
+  the persistent diagram footer.
+
+Both diagram tabs use the same floating toolbox over a full-width canvas:
+
+- **Pointer**: select/move blocks, drag on empty space to select a group, or
+  connect an output socket to an input.
+- **New block**: choose a six-C suggestion or information input, then click
+  empty canvas space to place it. Escape cancels placement. Optional starters
+  and older planning blocks are tucked into the chooser.
+- **Eraser**: click blocks or wires to remove them from the draft. It remains
+  active until **Pointer** or Escape; deleting a block removes its attached
+  wires too. Save explicitly to share deletions.
+
+Select an item for footer **Edit**, **Copy**, **Delete** and connection actions;
+**Paste** appears after copying. The footer also contains feedback/errors,
+**Fit** and zoom. Double-clicking a function opens it in **Function**.
+Information/context blocks and connections open in a details dialog instead.
+Close or Escape dismisses the dialog. Browsing another team's work still
+allows inspection/JSON preview, not editing.
 
 ## Week 11: develop your team's tool
 
@@ -34,7 +53,8 @@ canvas or find a recipient for every internal function.
 To work on one step, open **Function**, choose a function or enter a name and
 six-C purpose to **Create function**. Define its Needs/Produces sockets and
 purpose in Notes. **Show in team diagram** shows how it connects to other steps;
-**Inspect function** on a selected team or subject block opens that exact block
+Double-clicking a team or subject function, or selecting it and choosing footer
+**Edit**, opens that exact block
 in Function. Its team/subject context and permissions stay the same; use
 **Show in team diagram** or **Show in subject diagram** to return with it selected.
 Subject edits use **Save subject diagram**. Opening Function directly defaults
@@ -211,6 +231,12 @@ Click **Save subject diagram** to share.
 
 #### Preview a result before reuse
 
+On a canvas function, the **Output JSON / run** dropdown lines up with its first
+output socket. Choose a run, then click the eye icon to its left to open the
+preview. Choosing a run alone does not fetch/open it or change the shared result.
+The icon is disabled without a selected run; previews also work in read-only
+diagrams. Extra output sockets retain their own names/connections.
+
 Open a retained result entry and click **Preview JSON**. The popup is also
 available when inspecting a function or another team's read-only diagram, and
 on historical receiver responses. Closing it keeps the same block/connection
@@ -243,7 +269,8 @@ Record a short response against the specific result:
 Review checks suitability for the agreed purpose, not universal correctness.
 
 Connect the provider's **Produces** socket to the receiver's **Needs** socket.
-Select that information connection and open **Receiver review and use**.
+Select that information connection, open footer **Connection details**, then
+**Receiver review and use**.
 Choose the exact result and receiving team, select the review outcome and add
 an explanation (required for **Needs changes** or **Need clarified**).
 Click **Record response against this result**, then **Save subject diagram**.
@@ -297,7 +324,8 @@ extra assumptions.
 Keep a reference to the exact result used. Do not silently replace it when the
 provider shares a newer result.
 
-On the same subject connection, choose that exact result and record **Used**
+In **Connection details** on the same subject connection, choose that exact
+result and record **Used**
 with a receiving-function code link, or **Blocked** with a reason. Leave the
 review at **Not reviewed** if this entry only records use; earlier reviews
 remain in the history. **Not tried** does not claim integration.

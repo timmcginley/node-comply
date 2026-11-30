@@ -171,7 +171,7 @@ test('block summaries show applied settings, Information zero and only current c
 });
 
 test('keyboard commands are canvas-only and never hijack text editing, inspector forms, composition or Alt shortcuts', () => {
-  const event = (key, options = {}) => ({ key, target: { closest: selector => selector === '#tbStage, .tb-toolbar' ? {} : null }, ...options });
+  const event = (key, options = {}) => ({ key, target: { closest: selector => selector === '#tbStage, .tb-footer' ? {} : null }, ...options });
   for (const [key, command] of [['c', 'copy'], ['v', 'paste'], ['a', 'all']]) {
     assert.equal(canvasShortcut(event(key, { ctrlKey: true })), command);
     assert.equal(canvasShortcut(event(key.toUpperCase(), { metaKey: true })), command);
@@ -182,4 +182,18 @@ test('keyboard commands are canvas-only and never hijack text editing, inspector
   assert.equal(canvasShortcut(event('v', { ctrlKey: true, target: { closest: () => null } })), '');
   assert.equal(canvasShortcut(event('Delete', { isComposing: true })), '');
   assert.equal(canvasShortcut(event('Delete', { altKey: true })), '');
+});
+
+test('footer commands act on the canvas selection but dialog and Function controls do not delete it', () => {
+  const command = (area, key, ctrlKey = false, editing = false) => canvasShortcut({
+    key, ctrlKey, target: { closest(selector) {
+      if (selector === '#tbStage, .tb-footer') return ['stage', 'footer'].includes(area) ? {} : null;
+      return editing ? {} : null;
+    } }
+  });
+  assert.equal(command('footer', 'Delete'), 'delete');
+  assert.equal(command('footer', 'v', true), 'paste');
+  assert.equal(command('dialog', 'Backspace'), '');
+  assert.equal(command('function', 'Delete'), '');
+  assert.equal(command('footer', 'Backspace', false, true), '');
 });

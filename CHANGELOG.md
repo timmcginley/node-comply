@@ -5,6 +5,56 @@ Record meaningful changes, decisions and validation here, newest first.
 guide. Entries distinguish implemented behaviour from future direction; they
 do not imply a deployment or release.
 
+## 2026-11-30
+
+### Align JSON selection with the output wire
+
+- Moved the function-card JSON dropdown onto the first output socket row and
+  added an accessible eye icon immediately to its left. Output names remain
+  visible underneath; additional sockets/connections are retained.
+- Selecting a run now only selects it locally; click the eye to open the
+  existing JSON preview. The icon is disabled without an available selected
+  run. Read-only diagrams and functions without output sockets retain previews.
+  Neither action saves or changes shared result selection.
+- Validation: 29 focused canvas/handoff/JSON tests and production build passed.
+  Browser checks measured zero-pixel dropdown/icon/socket/wire-start mismatch,
+  including 100%, 75% and 50% zoom on a 390px viewport. Checked exact selected
+  JSON, no fetch/save on selection, disabled/cleared choices, multiple outputs,
+  no-output functions and read-only previews. No migration or deployment.
+
+### Shorter application tagline
+
+- Changed the header tagline to "Rewiring AEC. Openly.", replacing the
+  student-focused description with the agreed industry/open-source direction.
+
+### Quiet team and subject diagram workspace
+
+- Replaced permanent left/right panels with a full-width canvas and a floating,
+  BoxBuild-style Pointer/Eraser/New block toolbox. New block opens a compact
+  chooser; clicking the canvas places it at the current zoom/scroll position.
+  Escape cancels placement. Eraser stays active until Pointer/Escape and reuses
+  existing draft deletion behaviour.
+- Moved selection actions, live save/error feedback, recovery shortcut, Fit and
+  zoom into a persistent responsive footer. Copy/paste keyboard commands work
+  from the footer without taking over dialogs, Function or text fields.
+- Function double-click/footer Edit opens the exact block in Function and keeps
+  the team/subject return path. Information/context blocks and connections use
+  dismissible details dialogs, retaining existing editors and permissions.
+  Function feedback remains visible outside the diagram-only footer.
+- Subject data connections expose Send request in the footer. The composer now
+  lives outside the inactive inbox tab so it is actually visible when opened
+  from a diagram; navigation from connection details closes the old dialog.
+- Validation: 76 focused canvas/editing/storage/export/discovery/handoff tests
+  and production build passed. Local integrated-browser checks covered
+  full-width layout, Function editing/return, context/connection dialogs,
+  placement at 100% and 50%, persistent block/wire erasing, Escape cancellation,
+  footer keyboard paste, explicit Save, visible request composition/staging,
+  subject context, live error/backup shortcut, foreign-team inspection/JSON
+  preview, signed-out editing guards and zero default Speckle calls.
+  At 390px, the canvas remains full width and the footer stays in the viewport.
+  Existing bundle-size warning remains. No hosted writes, deployment, commit
+  or push; no new migration for this layout change.
+
 ## 2026-11-29
 
 ### Compact function cards and building-aware information requests

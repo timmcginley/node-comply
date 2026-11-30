@@ -20,7 +20,10 @@ export function mountInformationRequests({ container, settings, notice, badge, g
     <form id="buildingForm"><fieldset><legend>Building name / new code</legend><label>Code<input name="code" required maxlength="32" pattern="[A-Za-z0-9-]+"></label><label>Name<input name="name" required maxlength="200"></label><button class="button">Save building</button></fieldset></form>
     <form id="modelRevisionForm"><fieldset><legend>Add identified IFC revision</legend><label>Building<select name="building" required></select></label><label>Revision label<input name="label" required maxlength="200"></label>
     <label>Stable HTTPS source link<input name="url" type="url" required maxlength="4000" placeholder="https://.../model.ifc"></label><p>No credentials, temporary signed links or invented model versions.</p><button class="button">Add IFC revision</button></fieldset></form>`;
-  const $ = id => container.querySelector(`#${id}`) || settings.querySelector(`#${id}`);
+  const requestComposer = container.querySelector('#requestComposer');
+  container.after(requestComposer);
+  const $ = id => id === 'requestComposer' ? requestComposer :
+    container.querySelector(`#${id}`) || settings.querySelector(`#${id}`) || requestComposer.querySelector(`#${id}`);
   let repo = null, epoch = 0, timer = null, busy = false, selected = null, selectedTeam = '', view = 'received';
   let registry = { buildings: [], revisions: [] }, rows = [], reads = [], history = [], results = [];
   let error = '', registryError = '', composer = null;
@@ -207,7 +210,7 @@ export function mountInformationRequests({ container, settings, notice, badge, g
       registry.revisions.filter(model => model.building_code === building).map(model => option(model.id, model.label)).join('');
   }
   $('closeRequestComposer').onclick = () => { $('requestComposer').close(); composer = null; };
-  container.addEventListener('change', event => {
+  requestComposer.addEventListener('change', event => {
     const form = event.target.closest('#requestComposeForm');
     if (!form) return;
     if (event.target.name.endsWith('Building')) fillRevisions(form, event.target.name.startsWith('baseline') ? 'baseline' : 'requested');
@@ -218,7 +221,7 @@ export function mountInformationRequests({ container, settings, notice, badge, g
       }
     }
   });
-  container.addEventListener('submit', event => {
+  requestComposer.addEventListener('submit', event => {
     if (event.target.id !== 'requestComposeForm') return;
     event.preventDefault();
     try {

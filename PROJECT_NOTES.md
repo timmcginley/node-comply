@@ -1,6 +1,71 @@
 # node-comply Project Notes
 
-Last updated: 29 November 2026.
+Last updated: 30 November 2026.
+
+## Output-row JSON selection and explicit preview (30 November)
+
+- Function cards now put Output JSON / run on the first output socket row,
+  with an accessible eye button immediately to its left. The output socket
+  label sits underneath; additional output rows remain intact. Cards without
+  output sockets still offer run selection/preview without inventing a socket.
+  Card-height/fallback wire coordinates account for the revised row geometry.
+- Dropdown changes only update the local preview choice and icon state.
+  The eye opens the existing JSON preview; neither changes shared result
+  selection, creates recovery data or saves. Missing/cleared choices disable
+  the eye. Read-only inspection retains both controls.
+- Validation: 29 focused tests passed. A temporary Express/Vite fixture used
+  the real Toolbench and JSON popup with synthetic local JSON responses.
+  Browser checks measured zero-pixel dropdown/icon/output-socket alignment and
+  zero-pixel wire-start error; multiple outputs remain present. Selected the
+  second result and confirmed only that exact JSON opened, with zero reads or
+  saves before clicking the icon and unchanged shared selection. Confirmed
+  cleared-choice disabling, read-only preview, no-output-function preview and
+  no page overflow/alignment error at 100%, 75% and 50% on a 390px viewport.
+  Production build passed; existing bundle-size warning remains.
+- Header tagline is now the agreed **Rewiring AEC. Openly.** No new migration,
+  hosted writes, deployment, commit or push.
+
+## Quiet diagram layout (30 November)
+
+- Implemented the supplied team/subject sketches: full-width canvas, floating
+  BoxBuild-style toolbox, no permanent palette or inspector, persistent footer.
+  Team/subject selection and explicit shared Save stay above the canvas.
+- Pointer retains selection/group drag/socket wiring. New block opens a compact
+  chooser (six-C suggestion/information input first, starters/legacy types in
+  collapsed groups); choosing arms placement rather than immediately mutating
+  records. Canvas coordinates account for zoom/scroll. Escape cancels.
+  Eraser persists across block/wire deletions until Pointer/Escape, reusing
+  existing deletion semantics and permissions, not saving online automatically.
+- Footer shows feedback/errors and contextual Edit/Delete/Copy/Paste/Send
+  request actions, recovery-resolution shortcut, Fit and zoom. Existing source
+  feedback/recovery controls remain authoritative; a scoped MutationObserver
+  mirrors their changing state without moving controls out of their controller.
+  Keyboard commands target canvas/footer, not dialogs or Function fields.
+- Double-click/footer Edit on functions opens Function in the original scope;
+  return selects the same block. Information/context blocks and connections
+  reuse the existing inspector in a modal dialog. Closed editors do not mount
+  analysis/runtime controls. Function keeps its own visible feedback. Pointer
+  capture retargets double-clicks to the stage, so the handler resolves the
+  actual element under the event coordinates.
+- Request composer is moved outside the inactive inbox section, with its own
+  change/submit listeners, so native modal content remains visible from the
+  subject footer. Wire-details navigation closes its dialog first. No request
+  contract, registry, permission, RPC or persistence semantics changed.
+- Validation: 76 focused tests and build passed, including a focused footer
+  shortcut/dialog-isolation regression. Browser tools reached a local
+  Express/Vite fixture using synthetic accounts/data and the actual main/UI
+  modules. Checked full-width/floating layout and bottom-aligned footer,
+  Function edit/return in team and subject scopes, context and wire form saves,
+  dialog Close/Escape, click-to-place without premature mutation, 50% placement
+  coordinates, persistent block/wire erasing, Escape cancellation, footer
+  keyboard paste, explicit saved revision, visible request composer/staging,
+  staged-count details, inbox navigation, read-only foreign controls with JSON
+  preview, visible Function feedback, live error/backup shortcut and sign-out.
+  Mobile check: 390px viewport/document/canvas width, 323px canvas height,
+  footer bottom exactly 844px in an 844px viewport. Zero default Speckle calls.
+  The existing bundle-size warning remains; no real credentials/hosted writes.
+- No migration added for the layout. Prior repository/exchange migrations and
+  deployment remain pending. No commit/push/deployment performed.
 
 ## Compact cards and identified information requests (29 November)
 

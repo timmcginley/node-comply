@@ -1,4 +1,17 @@
 .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+#app:has(#diagrams.active, #subjects.active) { display: flex; flex-direction: column; height: 100dvh; min-height: 450px; }
+#app:has(#diagrams.active, #subjects.active) > .topbar,
+#app:has(#diagrams.active, #subjects.active) > .tabs { flex-shrink: 0; }
+#app:has(#diagrams.active, #subjects.active) > main { flex: 1; min-height: 0; overflow: hidden; }
+#diagrams.active, #subjects.active { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+#teamContext, #focusCanvases { flex-shrink: 0; }
+#teamDiagramCanvas, #subjectDiagramCanvas { flex: 1; min-height: 0; }
+#toolbenchCanvas { height: 100%; min-height: 0; }
+#teamWorkspaceBar, #focusControls > p, #focusResolveBackup { display: none; }
+#focusControls { flex: 1; }
+#focusControls > .tb-small-actions { justify-content: flex-end; }
+#backToSubject { align-self: flex-start; margin: 4px 12px; }
+#functionEditor #toolbenchCanvas { height: auto; }
 [hidden] { display: none !important; }
 #profileDialog { width: min(560px, 94vw); max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
 #profileDialog::backdrop { background: #18324a80; }

@@ -20,7 +20,7 @@ import { mountInformationRequests } from './information-requests-ui.js';
 const app = document.querySelector('#app');
 app.innerHTML = `
 <header class="topbar">
-  <div class="app-title"><h1>node-comply</h1><p>Connecting student claims, capabilities and evidence across disciplines</p></div>
+  <div class="app-title"><h1>node-comply</h1><p>Rewiring AEC. Openly.</p></div>
   <button id="profileButton" class="button" aria-haspopup="dialog">Sign in</button>
   <button id="requestNotice" class="button request-notice" hidden></button>
 </header>
@@ -153,6 +153,13 @@ const toolbench = mountToolbench({
   getTeams: () => teams, getOwnTeam: () => access.teams[0] || '', modelers,
   getTitle: () => focusCanvases?.active ? 'Subject diagrams' : `Team diagrams${currentTeam ? ` - ${currentTeam.id}` : ''}`,
   isSubject: () => !!focusCanvases?.active,
+  getDiagramStatus: () => {
+    const subject = !!focusCanvases?.active;
+    const message = $(subject ? 'focusFeedback' : 'workspaceFeedback');
+    return { text: message?.textContent, error: message?.classList.contains('error'),
+      backup: !$(subject ? 'focusResolveBackup' : 'resolveTeamBackup')?.hidden };
+  },
+  resolveBackup: () => $(focusCanvases.active ? 'focusResolveBackup' : 'resolveTeamBackup').click(),
   getAccess: () => access,
   sendRequest: wire => exchangeUI.compose(wire),
   openRequests: () => navigate('information-requests'),
@@ -185,6 +192,10 @@ focusCanvases = mountFocusCanvases({
   onScopeChange: updateScopeVisibility, prepareLeaveTeam: mayLeaveDraft,
   onSaved: () => exchangeUI.refresh()
 });
+const diagramStatusObserver = new MutationObserver(() => toolbench.refreshStatus());
+for (const id of ['teamWorkspaceBar', 'focusCanvases']) {
+  diagramStatusObserver.observe($(id), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+}
 
 function updateScopeVisibility() {
   const functionView = $('functions').classList.contains('active') && hasFunctionContext();
@@ -192,6 +203,7 @@ function updateScopeVisibility() {
   $('toolbenchCanvas').classList.toggle('function-view', functionView);
   const host = $(functionView ? 'functionEditor' : focusCanvases.active ? 'subjectDiagramCanvas' : 'teamDiagramCanvas');
   if ($('toolbenchCanvas').parentElement !== host) host.append($('toolbenchCanvas'));
+  toolbench.refreshStatus();
 }
 function updateFunctionControls() {
   const own = ownDesignTeam();

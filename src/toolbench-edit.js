@@ -48,7 +48,7 @@ export function blockSummary(node, records) {
 
 export function canvasShortcut(event) {
   if (event.isComposing || event.altKey || event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]') ||
-      !event.target.closest('#tbStage, .tb-toolbar')) return '';
+      !event.target.closest('#tbStage, .tb-footer')) return '';
   const key = event.key.toLowerCase();
   if (event.ctrlKey || event.metaKey) return { a: 'all', c: 'copy', v: 'paste' }[key] || '';
   return ['Delete', 'Backspace'].includes(event.key) ? 'delete' : '';
