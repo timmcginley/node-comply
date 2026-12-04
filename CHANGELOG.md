@@ -7,6 +7,24 @@ do not imply a deployment or release.
 
 ## 2026-11-30
 
+### Make GitHub function linking discoverable
+
+- Added a compact Link GitHub action beside each function card's implementation
+  selector and a full Link GitHub function action in the Function inspector.
+  The card action opens the correct Function context and starts A4 discovery.
+- Discovery now refreshes canvas JSON choices without rebuilding the active
+  inspector: Implementation stays open, errors/empty states remain visible,
+  and unsaved form text is preserved. Late responses cannot redraw another
+  function; read-only refresh/preview remain available while linking is disabled.
+- Linking still changes only the local draft until explicit team/subject Save.
+  No execution, automatic socket inference, shared-result selection or repository
+  layout changes.
+- Validation: 173 tests and production build passed. Isolated browser checks
+  covered both actions, success/empty/error/retry, unsaved text, read-only
+  inspection, missing-repository guidance, subject linking and 390px layout.
+  JSON/socket/eye alignment remains zero-error; card controls retain 40px height.
+  Existing bundle-size warning remains. Not deployed.
+
 ### GitHub workshop rate-limit handling
 
 - Added optional server-only `GITHUB_TOKEN` support shared by Design and A4,

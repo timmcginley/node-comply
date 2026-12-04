@@ -82,8 +82,14 @@ Render as described in [production setup](supabase/README.md).
 Both features share a 60-second request cache and display explicit GitHub
 rate-limit/reset or access errors. Never put this token in browser settings.
 
-In a function's **Implementation**, use **Find A4 analyses**, choose an analysis
-and **Link analysis**. Discovery recognises `A4/.../src/main.py` entry points and
+Click **Link GitHub...** beside a block's implementation selector to open that
+block in **Function** and find its A4 analyses. The same **Link GitHub function...**
+action sits beside **Implementation approach** in the inspector.
+Choose an analysis and **Link analysis**, then **Save team diagram** (or
+**Save subject diagram**) to share the link. Discovery leaves Implementation
+open, including empty results and errors, and does not discard unsaved inspector
+fields. The existing **Find A4 analyses** action remains available.
+Discovery recognises `A4/.../src/main.py` entry points and
 their sibling `results/**/result.json` files, including model-specific run
 folders. It does not inspect arbitrary Python helpers or run code.
 Committed runs populate automatically when linking; **Refresh from GitHub**
@@ -92,7 +98,8 @@ updates the list. Timestamped runs are newest first, with undated runs labelled.
 link into the existing sharing form. Confirm execution provenance and explicitly
 add/select the result; discovery never changes shared selections or histories.
 
-Discovery uses the public GitHub API without credentials, with explicit errors
+Discovery reads public repositories through the server, with optional server-only
+credentials and explicit errors
 for private/unavailable repositories, rate limits and incomplete/oversized trees.
 Analysis links survive saves, backups, exports and planning copies, but
 team/subject copies stay independent. Changing the Profile repository does not

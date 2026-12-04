@@ -64,16 +64,20 @@ export function createAnalysisBrowser({ openJsonResult }) {
         if (controller) requests.delete(controller);
         state.busy = false;
         paint();
-        if (generation === epoch) options.onResultsChange?.();
+        if (generation === epoch && current === state) options.onResultsChange?.();
       }
     }
+    state.browse = () => {
+      if (!canEdit() || state.busy) return;
+      state.repositoryUrl = repositoryUrl;
+      return load(false);
+    };
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || current !== state) return;
       if (button.hasAttribute('data-analysis-browse')) {
-        if (!canEdit() || !repositoryUrl) return;
-        state.repositoryUrl = repositoryUrl;
-        return load(false);
+        if (!repositoryUrl) return;
+        return state.browse();
       }
       if (button.hasAttribute('data-analysis-refresh')) return load(true);
       const discovery = cache.get(state.repositoryUrl);
@@ -94,6 +98,10 @@ export function createAnalysisBrowser({ openJsonResult }) {
   }
   return {
     mount,
+    browse() {
+      if (!current) throw new Error('Choose a function before linking a GitHub analysis.');
+      return current.browse();
+    },
     availableResults(node) {
       const discovery = node.analysisLink && cache.get(node.analysisLink.repositoryUrl);
       const analysis = discovery?.analyses.find(item => item.path === node.analysisLink.path);

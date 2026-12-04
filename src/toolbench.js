@@ -322,8 +322,9 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     const resultDetails = () => sharedResultDetails(node, {
       canEdit: canEdit(), providerTeamId: node.owner || (!isSubject() ? getTeam()?.id : '')
     });
-    const implementationDetails = () => `<details><summary>Implementation</summary>
-      <label>Implementation approach<select id="tbImplementationMode">${approachOptions(node)}</select></label>
+    const implementationDetails = () => `<details id="tbImplementation"><summary>Implementation</summary>
+      <div class="tb-implementation-choice"><label>Implementation approach<select id="tbImplementationMode">${approachOptions(node)}</select></label>
+        ${isFunctionBlock(node) ? `<button type="button" class="button" data-tb-link-github="${html(node.id)}">Link GitHub function...</button>` : ''}</div>
       <p>GitHub links an A4 analysis; Python runs locally. Linking code is not verification.</p>
       ${hasSpeckleImplementation(node) ? `
       <p>Speckle property data are not a native IFC model or IfcOpenShell entities. Prefer local IFC/Python for those libraries. Speckle controls are optional and do not validate your analysis. Each connected step must opt in separately.</p>
@@ -388,7 +389,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       <button class="button tb-delete" data-tb-remove-node>Remove block &amp; its patch wires</button>`;
   }
 
-  function render(selectionOnly = false) {
+  function render(selectionOnly = false, { preserveInspector = false } = {}) {
     $('tbTitle').textContent = getTitle();
     $('tbFunctionFeedback').hidden = !container.classList.contains('function-view');
     for (const [key, item] of selection) {
@@ -433,7 +434,8 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
       const values = summary.length ? `<div class="tb-block-summary">${summary.map(([label, value]) => `<div class="tb-summary-row"><small>${html(label)}</small><span title="${html(value)}">${html(value)}</span></div>`).join('')}</div>` : '';
       return `<article class="tb-block ${html(node.kind)} ${selection.has(`node:${node.id}`) ? 'selected' : ''}" data-block="${html(node.id)}" data-tb-category="${category}" style="left:${number(node.x)}px;top:${number(node.y)}px;width:${width}px">
         <button class="tb-block-head" data-tb-select="${html(node.id)}" aria-pressed="${selection.has(`node:${node.id}`)}" title="${html(node.title)} — drag to move; arrow keys also move selected blocks"><strong>${html(isFunctionBlock(node) ? blockDisplayTitle(node) : node.title)}</strong><small>${html(node.owner || (node.kind === 'suggestion' ? 'Unassigned' : getTeam()?.id || ''))} · ${category ? `<span class="tb-category">${category}</span>` : html(['bpmn:UserTask', 'bpmn:ManualTask'].includes(node.sourceType) ? 'human activity' : node.kind === 'data' ? 'information' : node.kind)}</small></button>
-        ${isFunctionBlock(node) ? `<div class="tb-block-controls"><label>Implementation<select data-tb-approach="${html(node.id)}" aria-label="Implementation for ${html(blockDisplayTitle(node))}">${approachOptions(node)}</select></label></div>` :
+        ${isFunctionBlock(node) ? `<div class="tb-block-controls"><select data-tb-approach="${html(node.id)}" aria-label="Implementation for ${html(blockDisplayTitle(node))}">${approachOptions(node)}</select>
+          <button type="button" data-tb-link-github="${html(node.id)}" aria-label="Link GitHub function for ${html(blockDisplayTitle(node))}" title="Link GitHub function...">Link GitHub...</button></div>` :
           `<div class="tb-badge ${warnings.length ? 'warning' : ''}" title="${html(warnings.join('; '))}">${html(status)}${warnings.length > 1 ? ` +${warnings.length - 1}` : ''}</div>`}${ports}${values}${display}</article>`;
     }).join('');
     for (const block of $('tbBlocks').children) {
@@ -449,7 +451,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     $('tbWires').setAttribute('height', worldHeight);
     $('tbEmpty').hidden = nodes().length > 0;
     drawWires();
-    renderInspector(projection);
+    if (!preserveInspector) renderInspector(projection);
     const single = selection.size === 1;
     const selectedWire = selected?.type === 'wire' && wires().find(wire => wire.id === selected.id);
     $('tbSelection').textContent = selection.size ? `${selection.size} selected` : '';
@@ -463,7 +465,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     $('tbClipboard').hidden = !clipboard;
     $('tbClipboard').textContent = clipboard ? `${clipboard.nodes.length} block(s) copied in this tab. Switch Team/Subject diagrams or subject, then Paste.` : '';
     for (const control of container.querySelectorAll('button, input, textarea, select')) {
-      if (control.closest('#tbSpeckle')) continue;
+      if (control.closest('#tbSpeckle, #tbAnalysisBrowser')) continue;
       if (control.matches('#tbFit, #tbZoom, #tbPointer, #tbEdit, #tbResolveBackup, [data-tb-close], [data-tb-select], [data-tb-wire], [data-tb-source], [data-tb-open-team], [data-tb-open-function], [data-tb-preview-result], [data-tb-json], [data-tb-view-json], [data-tb-open-requests], .tb-display-value')) continue;
       if (control.id === 'tbCopy') { control.disabled = !selectedNodes().length; continue; }
       control.disabled = !canEdit() || (control.id === 'tbDelete' && !selected);
@@ -475,16 +477,16 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     const node = selected?.type === 'node' ? findNode(selected.id) : null;
     $('tbSpeckle').hidden = !container.classList.contains('function-view') || !speckleEnabled(node);
     const runtimeHost = $('tbSpeckleImplementation');
-    if (runtimeHost && node) {
+    if (!preserveInspector && runtimeHost && node) {
       if (isCapture(node)) speckle.renderCapture(runtimeHost, node);
       else elementFlow.renderInspector(runtimeHost, node);
       ensureSpeckle();
     }
-    if (analysisHost && node) {
+    if (!preserveInspector && analysisHost && node) {
       const providerTeamId = node.owner || (!isSubject() ? getTeam()?.id : '');
       analysisBrowser.mount(analysisHost, {
         node, providerTeamId, canEdit,
-        onResultsChange: render,
+        onResultsChange: () => render(false, { preserveInspector: true }),
         repositoryUrl: getTeams().find(team => team.id === providerTeamId)?.repositoryUrl,
         onLink(link, codeUrl) {
           if (!canEdit()) return feedback('This function is read-only.');
@@ -508,7 +510,7 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
           feedback('Exact result link filled in. Confirm the model, execution code revision, settings and limitations, then explicitly add/select the result.');
         }
       });
-    } else analysisBrowser.unmount();
+    } else if (!preserveInspector) analysisBrowser.unmount();
     onSelectionChange(selected?.type === 'node' ? selected.id : '');
   }
 
@@ -772,6 +774,33 @@ export function mountToolbench({ container, getRecords, getTeam, getTeams, getOw
     if (button.dataset.tbOpenFunction) {
       closeDetails();
       Promise.resolve(openFunction(button.dataset.tbOpenFunction)).catch(error => feedback(error.message));
+      return;
+    }
+    if (button.dataset.tbLinkGithub) {
+      const id = button.dataset.tbLinkGithub;
+      const node = findNode(id);
+      const user = getUserId();
+      Promise.resolve().then(async () => {
+        if (!canEdit()) throw new Error('This function is read-only.');
+        const provider = node?.owner || (!isSubject() ? getTeam()?.id : '');
+        if (!getTeams().find(team => team.id === provider)?.repositoryUrl) {
+          throw new Error('Assign a responsible team with a public GitHub repository. Set your team repository in Profile.');
+        }
+        if (!container.classList.contains('function-view') && openFunction) {
+          await openFunction(id);
+          if (!container.classList.contains('function-view')) return feedback('Linking cancelled. Open the function to choose its GitHub analysis.');
+        }
+        if (!canEdit() || getUserId() !== user || findNode(id) !== node) {
+          throw new Error('The function or account changed. Open the function again before linking.');
+        }
+        if (selected?.type !== 'node' || selected.id !== id || !$('tbAnalysisBrowser')) {
+          choose({ type: 'node', id });
+          if (!container.classList.contains('function-view')) $('tbDetails').showModal();
+          render();
+        }
+        $('tbImplementation').open = true;
+        await analysisBrowser.browse();
+      }).catch(error => feedback(error.message));
       return;
     }
     if (button.hasAttribute('data-tb-send-request')) {

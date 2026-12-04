@@ -64,9 +64,12 @@
 .tb-block-head { display: block; background: transparent; border: 0; width: 100%; text-align: left; padding: 9px 12px 5px; cursor: grab; height: 56px; overflow: hidden; touch-action: none; color: var(--ink); }
 .tb-block-head small { display: block; color: #65737e; font-size: 11px; margin-top: 5px; }
 .tb-block-head strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.tb-block-controls { padding: 4px 10px; height: 40px; box-sizing: border-box; }
-.tb-block-controls label { display: grid; grid-template-columns: 98px minmax(0, 1fr); align-items: center; font-size: 11px; margin: 0 0 7px; gap: 4px; }
+.tb-block-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 4px 10px; height: 40px; box-sizing: border-box; }
+.tb-block-controls button { height: 27px; padding: 2px 6px; border: 1px solid #bbc6cf; border-radius: 4px; background: white; font-size: 11px; cursor: pointer; }
+.tb-block-controls button:disabled { opacity: .4; cursor: not-allowed; }
 .tb-block-controls select { width: 100%; min-width: 0; height: 27px; padding: 2px; font-size: 11px; background: white; }
+.tb-implementation-choice { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+.tb-implementation-choice label { flex: 1 1 180px; margin: 0; }
 .tb-port-row.tb-json-row { grid-template-columns: minmax(0, 1fr) 168px; height: 50px; }
 .tb-json-output { display: grid; grid-template-columns: 24px minmax(0, 1fr) 12px; align-items: center; gap: 4px; position: relative; height: 100%; }
 .tb-json-output select { width: 100%; min-width: 0; height: 27px; padding: 2px; margin: 0; font-size: 11px; }

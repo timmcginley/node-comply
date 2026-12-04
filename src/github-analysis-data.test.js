@@ -59,6 +59,51 @@ test('clearing the analysis browser aborts requests and prevents late responses 
   } finally { globalThis.fetch = originalFetch; browser.clear(); }
 });
 
+test('direct linking action discovers without editing the block and retains visible failure details for retry', async () => {
+  const originalFetch = globalThis.fetch;
+  const host = { innerHTML: '', addEventListener() {} };
+  const browser = createAnalysisBrowser({ openJsonResult() {} });
+  const node = { title: 'Walls' };
+  let refreshes = 0, calls = 0;
+  try {
+    globalThis.fetch = async () => {
+      ++calls;
+      return calls === 1 ? Response.json({ error: 'GitHub rate limit reached. Try later.' }, { status: 502 })
+        : Response.json(discoverAnalyses(repository, 'main', commit, tree));
+    };
+    browser.mount(host, { node, repositoryUrl: repository, canEdit: () => true,
+      onResultsChange: () => { ++refreshes; } });
+    await browser.browse();
+    assert.match(host.innerHTML, /role="status" class="error">GitHub rate limit reached/);
+    await browser.browse();
+    assert.match(host.innerHTML, /A4 analysis<select/);
+    assert.doesNotMatch(host.innerHTML, /GitHub rate limit reached/);
+    assert.deepEqual(node, { title: 'Walls' });
+    assert.equal(refreshes, 2);
+  } finally { globalThis.fetch = originalFetch; browser.clear(); }
+});
+
+test('late discovery does not redraw a different function and read-only direct linking does not fetch', async () => {
+  const originalFetch = globalThis.fetch;
+  const browser = createAnalysisBrowser({ openJsonResult() {} });
+  const host = () => ({ innerHTML: '', addEventListener() {} });
+  let finish, calls = 0, refreshes = 0;
+  try {
+    globalThis.fetch = () => { ++calls; return new Promise(resolve => { finish = resolve; }); };
+    browser.mount(host(), { node: { title: 'First' }, repositoryUrl: repository, canEdit: () => true,
+      onResultsChange: () => { ++refreshes; } });
+    const pending = browser.browse();
+    const next = host();
+    browser.mount(next, { node: { title: 'Second' }, repositoryUrl: repository, canEdit: () => false });
+    finish(Response.json(discoverAnalyses(repository, 'main', commit, tree)));
+    await pending;
+    await browser.browse();
+    assert.equal(calls, 1);
+    assert.equal(refreshes, 0);
+    assert.doesNotMatch(next.innerHTML, /A4 analysis<select/);
+  } finally { globalThis.fetch = originalFetch; browser.clear(); }
+});
+
 test('repository and analysis links accept canonical public GitHub paths and reject unsafe or unrelated targets', () => {
   assert.equal(githubRepositoryUrl(`${repository}.git/`), repository);
   for (const value of ['http://github.com/example/team', `${repository}/tree/main/A4`,

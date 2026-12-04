@@ -2,6 +2,33 @@
 
 Last updated: 30 November 2026.
 
+## GitHub linking UX correction (30 November)
+
+- Added Link GitHub actions beside the card implementation selector and in the
+  Function inspector. Card action navigates to the selected function, opens
+  Implementation and starts discovery without mutating records.
+- Root cause: discovery called a full Toolbench render, rebuilding/collapsing
+  Implementation and discarding error messages and unsaved inspector text.
+  Its completion now refreshes canvas choices while retaining the current
+  inspector/runtime mounts. Inactive-function completions cannot redraw it.
+- Linking retains the existing explicit draft/save boundary. Read-only linking
+  is disabled; refresh/preview stay usable. Missing repository/changed context
+  errors are explicit, and cancelled navigation does not start discovery.
+- Validation: all 173 tests and production build passed; existing size warning.
+  Isolated real-Toolbench browser fixture checked card navigation, inspector
+  action, success/empty/error/retry, form preservation, no discovery draft writes,
+  exact linked code/mode, unchanged ports/shared results, read-only refresh,
+  missing-repository guidance, subject linking and 390px document width.
+  Controls remain 40px high; output dropdown/socket/eye alignment error is 0px.
+- Earlier audit checked all 19 teams and signed-in repository overrides:
+  12 teams have 24 discoverable entry points, each linked in isolated UI tests.
+  Six lack the expected layout; ARC-02's registry URL redirects to IND-10.
+  IND-10's saved override is already correct. No team repository changes made.
+  Template discovery does not certify local execution or correctness.
+- User confirmed the previously deployed GitHub credential fix works live.
+  This newer UX change has not been deployed; no shared diagram writes, hosting
+  changes, database migrations, commit or push performed.
+
 ## GitHub Design 403 investigation (30 November)
 
 - Live ARC-01 Design returned cached content, but an explicit refresh reproduced

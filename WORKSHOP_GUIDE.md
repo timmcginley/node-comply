@@ -80,8 +80,14 @@ In **Profile**, confirm your team's public repository or enter its URL and click
 **Update team repository**. The setting is shared with your teammates, not
 personal; **Refresh repository settings** reads their latest changes.
 
-Create functions normally, then open **Implementation** -> **Find A4 analyses**.
-Choose the analysis folder and **Link analysis**. Its `src/main.py` is the entry
+Create functions normally, then click **Link GitHub...** beside the block's
+implementation selector. This opens the selected block in **Function**, opens
+**Implementation** and searches its responsible team's repository. You can also
+use **Link GitHub function...** beside **Implementation approach**, or the
+existing **Find A4 analyses** button. Discovery leaves the panel open so the
+choices, missing-layout message or error remain visible; it does not save edits.
+Choose the analysis folder and **Link analysis**, then **Save team diagram**
+(or **Save subject diagram**) to retain it online. Its `src/main.py` is the entry
 point; its committed `results/**/result.json` runs appear automatically. Discovery
 is based on the template layout, not every Python helper or a guarantee that the
 code works. **Open code on GitHub** follows the developing branch.
@@ -96,8 +102,9 @@ not uploaded or fetched.
 Team and subject links stay independent. Changing your Profile repository does
 not silently relink existing blocks or alter shared results and receiver
 histories. For a non-template layout, use **Manual code link (other layouts)**.
-Private repositories are not supported; no GitHub credentials or Python
-execution are involved.
+Private repositories are not supported. Users do not enter GitHub credentials;
+an optional server-only token handles workshop request limits. Linking never
+executes Python or infers the function's input/output sockets.
 
 ### 11.1 Find who needs your analysis
 
